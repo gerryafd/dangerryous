@@ -1,3 +1,5 @@
-# Cloudflare Pages rewrite: URL publik /play/<slug> dilayani oleh /play.html.
-# Slug dibaca oleh GamePlayer dari path browser (window.location), bukan dari file statis.
-/play/*  /play.html  200
+# Cloudflare Pages rewrite: URL publik /play/<slug> dilayani oleh halaman player /play.
+# PENTING: tujuan ditulis "/play" (bukan "/play.html") — Cloudflare Pages melakukan
+# redirect 308 dari /play.html ke /play sehingga slug di URL bisa hilang jika memakai .html.
+# Slug dibaca oleh GamePlayer dari path browser, jadi URL di address bar tidak boleh berubah.
+/play/*  /play  200

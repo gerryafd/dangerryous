@@ -64,7 +64,7 @@ components/
   ui/                     GameThumb (placeholder gradient), Badges, RatingStars, ArcadeLogo
 content/pages.ts          Teks halaman About / FAQ / Privacy (bahasa Inggris)
 lib/                      Konstanta katalog, helper Storage, highscore.ts (validasi nama, format skor), tipe & client Supabase
-public/_redirects         Rewrite Cloudflare Pages: /play/* → /play.html (WAJIB)
+public/_redirects         Rewrite Cloudflare Pages: /play/* → /play (WAJIB)
 scripts/
   dev.mjs                 Dev server lokal + dukungan URL /play/<slug>
   serve-out.mjs           Preview statis folder out/ (meniru Cloudflare Pages)
@@ -285,13 +285,13 @@ npm run deploy            # = npx wrangler pages deploy out --project-name=dange
 
 ### Penting: `public/_redirects`
 
-Static export menghasilkan `out/play.html`, sedangkan URL publik berbentuk `/play/<slug>`. File [`public/_redirects`](public/_redirects) berisi:
+Static export menghasilkan `out/play.html` (yang dilayani Cloudflare Pages di URL bersih `/play`), sedangkan URL publik berbentuk `/play/<slug>`. File [`public/_redirects`](public/_redirects) berisi:
 
 ```
-/play/*  /play.html  200
+/play/*  /play  200
 ```
 
-File ini otomatis tersalin ke `out/_redirects` saat build dan memberi tahu Cloudflare Pages agar melayani `play.html` untuk semua `/play/<slug>` (status 200, URL tetap). **Jangan hapus file ini.** `scripts/serve-out.mjs` (`npm run preview`) meniru aturan rewrite yang sama untuk uji lokal. `/admin/reset-password`, `/about`, `/faq`, `/privacy` sudah berupa file HTML statis terpisah sehingga tidak memerlukan rewrite tambahan.
+File ini otomatis tersalin ke `out/_redirects` saat build dan memberi tahu Cloudflare Pages agar melayani halaman `/play` untuk semua `/play/<slug>` (status 200, URL di address bar tetap). **Jangan hapus file ini** dan jangan ganti tujuan rewrite menjadi `/play.html`: Cloudflare Pages melakukan redirect `308` dari `/play.html` ke `/play`, sehingga slug di URL bisa hilang (player lalu menampilkan "Game not found"). `scripts/serve-out.mjs` (`npm run preview`) meniru aturan rewrite yang sama untuk uji lokal. `/admin/reset-password`, `/about`, `/faq`, `/privacy` sudah berupa file HTML statis terpisah sehingga tidak memerlukan rewrite tambahan.
 
 ---
 
@@ -362,7 +362,7 @@ Cara kerja penyimpanan (RPC `submit_high_score(p_game_id, p_player_name, p_score
 | Gejala | Penyebab & solusi |
 | --- | --- |
 | Halaman publik kosong / "Supabase belum dikonfigurasi" | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` belum diisi di `.env.local` (lokal) atau di env var Cloudflare (produksi), atau belum build ulang setelah mengubahnya. |
-| `/play/slug` 404 di Cloudflare Pages | Pastikan `out/_redirects` ikut ter-deploy (berasal dari `public/_redirects`) dan file tidak dihapus. Di lokal gunakan `npm run dev` atau `npm run preview`, bukan `npm run dev:next`. |
+| `/play/slug` 404 / redirect ke `/play` (lalu "Game not found") di Cloudflare Pages | 1) Pastikan `out/_redirects` ikut ter-deploy (berasal dari `public/_redirects`) dan file tidak dihapus. 2) Pastikan isinya `/play/*  /play  200` (tujuan `/play`, **bukan** `/play.html` — target `.html` memicu redirect `308` yang membuang slug). 3) Deploy ulang setelah mengubah `_redirects`. Di lokal gunakan `npm run dev` atau `npm run preview`, bukan `npm run dev:next`. |
 | Login admin gagal "Invalid login credentials" | Akun belum dibuat di Supabase Auth, password salah, atau sign-up tidak relevan (akun harus dibuat manual). Cek juga `SEED_ADMIN_EMAIL`/`PASSWORD` untuk seed. |
 | Email reset password tidak datang | Cek folder spam, pastikan Redirect URL `/admin/reset-password` sudah terdaftar (Site URL + Redirect URLs) dan template email memakai `{{ .ConfirmationURL }}`. |
 | Link reset password error / kedaluwarsa | Link hanya berlaku sekali dan dalam waktu terbatas. Minta ulang link baru dari halaman Lupa Password. |
