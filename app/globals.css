@@ -1,0 +1,227 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Design tokens — Dangerryous Game Arcade (lihat design.md)
+   ============================================================ */
+@theme inline {
+  --color-void: #09091b;
+  --color-hero: #0d0e29;
+  --color-panel: #121432;
+  --color-panel-hover: #1a1d42;
+  --color-stroke: #242856;
+  --color-line: #1e224a;
+
+  --color-neon-pink: #ec1c7a;
+  --color-neon-blue: #1d63ed;
+  --color-neon-cyan: #22d3ee;
+  --color-neon-lime: #7cfc00;
+  --color-neon-yellow: #ffc700;
+  --color-neon-purple: #9d4edd;
+  --color-neon-orange: #f59e0b;
+
+  --color-tprimary: #ffffff;
+  --color-tsecondary: #b8bce0;
+  --color-tmuted: #6e74a3;
+
+  --font-pixel: var(--font-press-start), "Press Start 2P", "Courier New", monospace;
+  --font-display: var(--font-chakra), "Chakra Petch", "Segoe UI", sans-serif;
+  --font-body: var(--font-inter), "Inter", system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--color-void);
+}
+
+body {
+  background-color: var(--color-void);
+  color: var(--color-tprimary);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(236, 28, 122, 0.55);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Scrollbar tipis bertema arcade (desktop) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2c3168 #0d0e29;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #0d0e29;
+}
+::-webkit-scrollbar-thumb {
+  background: #2c3168;
+  border-radius: 999px;
+  border: 2px solid #0d0e29;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a4085;
+}
+
+/* ============================================================
+   Komponen / utilitas khusus
+   ============================================================ */
+@layer components {
+  /* Container utama: max-w-6xl + padding responsif */
+  .wrap {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 72rem;
+    padding-inline: 1rem;
+  }
+  @media (min-width: 640px) {
+    .wrap {
+      padding-inline: 1.5rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    .wrap {
+      padding-inline: 2rem;
+    }
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Efek tekan tombol arcade */
+  .btn-arcade {
+    transition:
+      transform 0.08s ease,
+      box-shadow 0.16s ease,
+      background-color 0.16s ease,
+      border-color 0.16s ease,
+      color 0.16s ease,
+      filter 0.16s ease;
+  }
+  .btn-arcade:active:not(:disabled) {
+    transform: translateY(2px) scale(0.985);
+  }
+  .btn-arcade:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  /* Form field admin */
+  .field-label {
+    @apply mb-1.5 block font-display text-xs font-bold uppercase tracking-[0.12em] text-tsecondary;
+  }
+  .field-input {
+    @apply w-full rounded-[10px] border-[1.5px] border-stroke bg-void px-3.5 py-2.5 text-sm text-white outline-none transition placeholder:text-tmuted focus:border-neon-cyan focus:shadow-[0_0_0_3px_rgba(34,211,238,0.12)] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .field-input-error {
+    @apply border-neon-pink focus:border-neon-pink focus:shadow-[0_0_0_3px_rgba(236,28,122,0.15)];
+  }
+
+  /* Player stage saat mode fullscreen */
+  .player-stage:fullscreen {
+    background: #05050f;
+  }
+  .player-stage:-webkit-full-screen {
+    background: #05050f;
+  }
+}
+
+/* Background hero: biru malam dengan glow neon halus */
+.hero-bg {
+  background-color: #0d0e29;
+  background-image:
+    radial-gradient(60% 70% at 50% 0%, rgba(29, 99, 237, 0.26) 0%, rgba(29, 99, 237, 0) 65%),
+    radial-gradient(38% 55% at 8% 38%, rgba(157, 78, 221, 0.22) 0%, rgba(157, 78, 221, 0) 70%),
+    radial-gradient(38% 55% at 92% 38%, rgba(236, 28, 122, 0.18) 0%, rgba(236, 28, 122, 0) 70%),
+    linear-gradient(180deg, #0d0e29 0%, #09091b 100%);
+}
+
+/* Pola grid halus untuk panel/placeholder */
+.arcade-grid {
+  background-image:
+    linear-gradient(rgba(184, 188, 224, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(184, 188, 224, 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Ornamen geometris melayang di hero */
+@keyframes shape-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(var(--shape-rot, 0deg));
+  }
+  50% {
+    transform: translate3d(0, -12px, 0) rotate(calc(var(--shape-rot, 0deg) + 8deg));
+  }
+}
+.shape-float {
+  animation: shape-float var(--shape-dur, 7s) ease-in-out infinite;
+  animation-delay: var(--shape-delay, 0s);
+}
+
+@keyframes glow-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.glow-pulse {
+  animation: glow-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.toast-in {
+  animation: toast-in 0.2s ease-out;
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.modal-in {
+  animation: modal-in 0.18s ease-out;
+}

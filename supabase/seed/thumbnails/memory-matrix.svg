@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b104e"/><stop offset="0.55" stop-color="#0a0a24"/><stop offset="1" stop-color="#06152c"/></linearGradient>
+    <radialGradient id="glow" cx="0.3" cy="0.45" r="0.6"><stop offset="0" stop-color="#9d4edd" stop-opacity="0.4"/><stop offset="1" stop-color="#9d4edd" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glow2" cx="0.78" cy="0.6" r="0.45"><stop offset="0" stop-color="#22d3ee" stop-opacity="0.22"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#b388ff"/></linearGradient>
+    <filter id="glowF" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="24"/></filter>
+  </defs>
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <rect width="1280" height="720" fill="url(#glow)"/>
+  <rect width="1280" height="720" fill="url(#glow2)"/>
+
+  <!-- Card grid: 4x4, offset left, slight perspective tilt -->
+  <g transform="translate(76 76) rotate(-2)">
+    <!-- Row 1 -->
+    <g transform="translate(0 0)">
+      <rect width="128" height="128" rx="22" fill="#1b1f54" stroke="#343b82" stroke-width="4"/><text x="64" y="84" font-family="Arial Black, sans-serif" font-weight="900" font-size="58" fill="#5d66b8" text-anchor="middle">?</text>
+    </g>
+    <g transform="translate(142 0)">
+      <rect width="128" height="128" rx="22" fill="#1a1240" stroke="#22d3ee" stroke-width="4"/>
+      <text x="64" y="92" font-family="Arial, sans-serif" font-weight="900" font-size="74" fill="#22d3ee" text-anchor="middle" filter="url(#glowF)">◆</text>
+    </g>
+    <g transform="translate(284 0)">
+      <rect width="128" height="128" rx="22" fill="#241026" stroke="#7cfc00" stroke-width="4"/>
+      <text x="64" y="92" font-family="Arial, sans-serif" font-weight="900" font-size="70" fill="#7cfc00" text-anchor="middle" filter="url(#glowF)">▲</text>
+    </g>
+    <g transform="translate(426 0)">
+      <rect width="128" height="128" rx="22" fill="#1b1f54" stroke="#343b82" stroke-width="4"/><text x="64" y="84" font-family="Arial Black, sans-serif" font-weight="900" font-size="58" fill="#5d66b8" text-anchor="middle">?</text>
+    </g>
+    <!-- Row 2 -->
+    <g transform="translate(0 142)">
+      <rect width="128" height="128" rx="22" fill="#241026" stroke="#ffc700" stroke-width="4"/>
+      <text x="64" y="94" font-family="Arial, sans-serif" font-weight="900" font-size="72" fill="#ffc700" text-anchor="middle" filter="url(#glowF)">★</text>
+    </g>
+    <g transform="translate(142 142)">
+      <rect width="128" height="128" rx="22" fill="#1b1f54" stroke="#343b82" stroke-width="4"/><text x="64" y="84" font-family="Arial Black, sans-serif" font-weight="900" font-size="58" fill="#5d66b8" text-anchor="middle">?</text>
+    </g>
+    <g transform="translate(284 142)">
+      <rect width="128" height="128" rx="22" fill="#1b1f54" stroke="#343b82" stroke-width="4"/><text x="64" y="84" font-family="Arial Black, sans-serif" font-weight="900" font-size="58" fill="#5d66b8" text-anchor="middle">?</text>
+    </g>
+    <g transform="translate(426 142)">
+      <rect width="128" height="128" rx="22" fill="#241026" stroke="#ec1c7a" stroke-width="4"/>
+      <text x="64" y="92" font-family="Arial, sans-serif" font-weight="900" font-size="70" fill="#ec1c7a" text-anchor="middle" filter="url(#glowF)">●</text>
+    </g>
+    <!-- Row 3 -->
+    <g transform="translate(0 284)">
+      <rect width="128" height="128" rx="22" fill="#1b1f54" stroke="#343b82" stroke-width="4"/><text x="64" y="84" font-family="Arial Black, sans-serif" font-weight="900" font-size="58" fill="#5d66b8" text-anchor="middle">?</text>
+    </g>
+    <g transform="translate(142 284)">
+      <rect width="128" height="128" rx="22" fill="#241026" stroke="#ec1c7a" stroke-width="4"/>
+      <text x="64" y="92" font-family="Arial, sans-serif" font-weight="900" font-size="70" fill="#ec1c7a" text-anchor="middle" filter="url(#glowF)">●</text>
+    </g>
+    <g transform="translate(284 284)">
+      <rect width="128" height="128" rx="22" fill="#1b1f54" stroke="#343b82" stroke-width="4"/><text x="64" y="84" font-family="Arial Black, sans-serif" font-weight="900" font-size="58" fill="#5d66b8" text-anchor="middle">?</text>
+    </g>
+    <g transform="translate(426 284)">
+      <rect width="128" height="128" rx="22" fill="#241026" stroke="#7cfc00" stroke-width="4"/>
+      <text x="64" y="92" font-family="Arial, sans-serif" font-weight="900" font-size="70" fill="#7cfc00" text-anchor="middle" filter="url(#glowF)">▲</text>
+    </g>
+    <!-- Row 4 -->
+    <g transform="translate(0 426)">
+      <rect width="128" height="128" rx="22" fill="#241026" stroke="#22d3ee" stroke-width="4"/>
+      <text x="64" y="92" font-family="Arial, sans-serif" font-weight="900" font-size="74" fill="#22d3ee" text-anchor="middle" filter="url(#glowF)">◆</text>
+    </g>
+    <g transform="translate(142 426)">
+      <rect width="128" height="128" rx="22" fill="#1b1f54" stroke="#343b82" stroke-width="4"/><text x="64" y="84" font-family="Arial Black, sans-serif" font-weight="900" font-size="58" fill="#5d66b8" text-anchor="middle">?</text>
+    </g>
+    <g transform="translate(284 426)">
+      <rect width="128" height="128" rx="22" fill="#1b1f54" stroke="#343b82" stroke-width="4"/><text x="64" y="84" font-family="Arial Black, sans-serif" font-weight="900" font-size="58" fill="#5d66b8" text-anchor="middle">?</text>
+    </g>
+    <g transform="translate(426 426)">
+      <rect width="128" height="128" rx="22" fill="#241026" stroke="#ffc700" stroke-width="4"/>
+      <text x="64" y="94" font-family="Arial, sans-serif" font-weight="900" font-size="72" fill="#ffc700" text-anchor="middle" filter="url(#glowF)">★</text>
+    </g>
+  </g>
+
+  <!-- Right copy -->
+  <g transform="translate(716 136)">
+    <rect x="0" y="0" width="282" height="42" rx="21" fill="#22d3ee" fill-opacity="0.13" stroke="#22d3ee" stroke-opacity="0.55" stroke-width="2"/>
+    <circle cx="28" cy="21" r="7" fill="#22d3ee"/>
+    <text x="46" y="28" font-family="Arial, sans-serif" font-weight="800" font-size="18" letter-spacing="3" fill="#9af3ff">PUZZLE · SOLO</text>
+
+    <text x="-4" y="176" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="88" letter-spacing="0" fill="url(#title)">MEMORY</text>
+    <text x="-4" y="272" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="88" letter-spacing="0" fill="#ffffff">MATRIX</text>
+
+    <text x="0" y="332" font-family="Arial, sans-serif" font-weight="700" font-size="24" fill="#b8bce0">Flip, remember, match.</text>
+    <text x="0" y="366" font-family="Arial, sans-serif" font-weight="700" font-size="24" fill="#b8bce0">Clear all 8 pairs in record time.</text>
+
+    <g transform="translate(0 414)">
+      <rect x="0" y="0" width="148" height="84" rx="18" fill="#10122e" stroke="#353b78" stroke-width="2.5"/>
+      <text x="20" y="30" font-family="Arial, sans-serif" font-weight="700" font-size="14" letter-spacing="2" fill="#8b90bd">MOVES</text>
+      <text x="20" y="66" font-family="Arial Black, sans-serif" font-weight="900" font-size="32" fill="#ffc700">12</text>
+      <rect x="160" y="0" width="148" height="84" rx="18" fill="#10122e" stroke="#353b78" stroke-width="2.5"/>
+      <text x="180" y="30" font-family="Arial, sans-serif" font-weight="700" font-size="14" letter-spacing="2" fill="#8b90bd">TIME</text>
+      <text x="180" y="66" font-family="Arial Black, sans-serif" font-weight="900" font-size="32" fill="#22d3ee">0:24</text>
+      <rect x="320" y="0" width="148" height="84" rx="18" fill="#10122e" stroke="#353b78" stroke-width="2.5"/>
+      <text x="340" y="30" font-family="Arial, sans-serif" font-weight="700" font-size="14" letter-spacing="2" fill="#8b90bd">RATING</text>
+      <text x="340" y="64" font-family="Arial, sans-serif" font-weight="900" font-size="28" fill="#ffc700">★★★</text>
+    </g>
+  </g>
+
+  <g fill="#b388ff" opacity="0.5">
+    <circle cx="1220" cy="88" r="7"/><circle cx="670" cy="644" r="5" fill="#22d3ee"/><rect x="1232" y="640" width="10" height="10" fill="#ec1c7a"/>
+  </g>
+</svg>

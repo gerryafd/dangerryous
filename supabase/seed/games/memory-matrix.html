@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#070716">
+<title>Memory Matrix</title>
+<style>
+  :root { color-scheme: dark; --cyan:#22d3ee; --pink:#ec1c7a; --yellow:#ffc700; --panel:#11132e; --stroke:#252a5a; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; padding: 12px; overflow: hidden; color: #fff; user-select: none;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    background: radial-gradient(80% 60% at 50% 0%, #251457 0%, #0b0a24 55%, #060614 100%);
+  }
+  .top { width: min(92vw, 56dvh, 520px); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .brand { display: flex; flex-direction: column; line-height: 1.1; }
+  .brand b { font-size: clamp(15px, 3.8vw, 20px); letter-spacing: 2px; color: var(--cyan); text-shadow: 0 0 16px rgba(34,211,238,.45); }
+  .brand span { font-size: 9px; letter-spacing: 2.2px; color: #8b90bd; margin-top: 4px; font-weight: 700; }
+  .btn {
+    border: 0; cursor: pointer; border-radius: 10px; padding: 9px 15px; font-weight: 800; font-size: 12px;
+    letter-spacing: 1px; text-transform: uppercase; color: #fff; background: rgba(18,20,50,.9); border: 1.5px solid var(--stroke);
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { color: #06210a; background: linear-gradient(135deg, #a8ff4d, #3ee6a8); border: 0; padding: 12px 26px; font-size: 15px; letter-spacing: 1.5px; border-radius: 12px; box-shadow: 0 0 22px rgba(124,252,0,.35); }
+  .stats { width: min(92vw, 56dvh, 520px); display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .stat { background: rgba(17,19,46,.85); border: 1.5px solid var(--stroke); border-radius: 11px; padding: 8px 6px; text-align: center; }
+  .stat span { display: block; font-size: 9px; letter-spacing: 1.6px; color: #8b90bd; text-transform: uppercase; font-weight: 700; }
+  .stat strong { display: block; margin-top: 3px; font-size: clamp(16px, 4vw, 21px); }
+  #moves { color: var(--yellow); } #pairs { color: #a8ff4d; } #time { color: var(--cyan); } #best { color: #ff9ec8; }
+  .stage {
+    position: relative; width: min(92vw, 56dvh, 520px); aspect-ratio: 1 / 1; border-radius: 18px;
+    border: 2px solid rgba(157,78,221,.4); background: #080a20; overflow: hidden; padding: clamp(8px, 2.4vw, 14px);
+    box-shadow: 0 0 36px rgba(157,78,221,.16), inset 0 0 40px rgba(0,0,0,.5);
+  }
+  .board { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: clamp(6px, 1.8vw, 11px); width: 100%; height: 100%; perspective: 900px; }
+  .card { position: relative; border: 0; padding: 0; background: transparent; cursor: pointer; transform-style: preserve-3d; transition: transform .38s cubic-bezier(.2,.8,.3,1.1); border-radius: 14px; }
+  .card.flipped, .card.matched { transform: rotateY(180deg); }
+  .card.matched { cursor: default; }
+  .face {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 14px;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden; border: 2px solid var(--stroke);
+  }
+  .back {
+    background: linear-gradient(145deg, #1c2056, #101233); color: rgba(140,150,255,.65);
+    font-size: clamp(18px, 5vw, 32px); font-weight: 800;
+  }
+  .back::after { content: ""; position: absolute; inset: 7px; border: 1.5px dashed rgba(34,211,238,.28); border-radius: 9px; }
+  .front { transform: rotateY(180deg); background: radial-gradient(circle at 50% 30%, #202559, #0e112b); font-size: clamp(32px, 9vw, 62px); font-weight: 800; line-height: 1; }
+  .card:not(.matched):not(.flipped):hover .front { border-color: var(--cyan); }
+  .card.matched .front { border-color: rgba(124,252,0,.5); box-shadow: inset 0 0 24px rgba(124,252,0,.16); animation: pop .3s ease; }
+  .card.matched .front::after { content: "✓"; position: absolute; right: 7px; top: 5px; font-size: 12px; color: #a8ff4d; }
+  @keyframes pop { 50% { transform: rotateY(180deg) scale(1.06); } }
+  .card.shake { animation: shake .35s ease; }
+  @keyframes shake { 25% { transform: rotateY(180deg) translateX(-4px); } 75% { transform: rotateY(180deg) translateX(4px); } }
+  .overlay {
+    position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; padding: 22px; text-align: center; background: rgba(5,6,20,.82); backdrop-filter: blur(4px); transition: opacity .18s ease;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .overlay h1 { margin: 0; font-size: clamp(24px, 6vw, 38px); letter-spacing: 2px; color: var(--yellow); text-shadow: 0 0 22px rgba(255,199,0,.45); }
+  .overlay p { margin: 0; color: #b8bce0; font-size: clamp(12px, 2.8vw, 14px); line-height: 1.55; max-width: 330px; }
+  .stars { font-size: 28px; letter-spacing: 5px; color: var(--yellow); }
+  .hint { font-size: 11px; color: #6e74a3; letter-spacing: .6px; text-align: center; max-width: 92vw; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="brand"><b>MEMORY MATRIX</b><span>MATCH ALL 8 PAIRS</span></div>
+    <button class="btn" id="restartBtn" type="button">Restart</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><span>Moves</span><strong id="moves">0</strong></div>
+    <div class="stat"><span>Pairs</span><strong id="pairs">0/8</strong></div>
+    <div class="stat"><span>Time</span><strong id="time">0:00</strong></div>
+    <div class="stat"><span>Best</span><strong id="best">—</strong></div>
+  </div>
+
+  <div class="stage">
+    <div class="board" id="board" aria-label="Memory card board"></div>
+    <div class="overlay hidden" id="overlay">
+      <div class="stars" id="ovStars">★★★</div>
+      <h1 id="ovTitle">CLEARED!</h1>
+      <p id="ovText"></p>
+      <button class="btn primary" id="playAgainBtn" type="button">Play Again</button>
+    </div>
+  </div>
+
+  <div class="hint">Flip two cards at a time. Fewer moves and faster time = more stars and a higher score!</div>
+
+<script>
+(function () {
+  "use strict";
+  var PAIRS = [
+    { s: "◆", c: "#22d3ee" }, { s: "●", c: "#ec1c7a" }, { s: "▲", c: "#7cfc00" }, { s: "■", c: "#ffc700" },
+    { s: "★", c: "#b388ff" }, { s: "✦", c: "#f59e0b" }, { s: "♥", c: "#ff5c8a" }, { s: "✚", c: "#38bdf8" }
+  ];
+  var boardEl = document.getElementById("board");
+  var movesEl = document.getElementById("moves");
+  var pairsEl = document.getElementById("pairs");
+  var timeEl = document.getElementById("time");
+  var bestEl = document.getElementById("best");
+  var overlay = document.getElementById("overlay");
+  var ovStars = document.getElementById("ovStars");
+  var ovTitle = document.getElementById("ovTitle");
+  var ovText = document.getElementById("ovText");
+  var restartBtn = document.getElementById("restartBtn");
+  var playAgainBtn = document.getElementById("playAgainBtn");
+
+  var deck = [], flipped = [], matched = 0, moves = 0, lock = false, started = false;
+  var startTime = 0, elapsed = 0, timerId = null, finished = false;
+  var best = null;
+  try { var raw = localStorage.getItem("memory-matrix-best"); if (raw) best = JSON.parse(raw); } catch (e) {}
+  renderBest();
+
+  function renderBest() { bestEl.textContent = best && best.moves ? best.moves + " mv" : "—"; }
+  function fmt(sec) { var m = Math.floor(sec / 60), s = sec % 60; return m + ":" + (s < 10 ? "0" : "") + s; }
+
+  // Skor arcade: 1000 poin dasar, dikurangi 15 per move di atas 8 dan 4 per detik (minimal 50).
+  function calcScore() {
+    return Math.max(50, 1000 - Math.max(0, moves - 8) * 15 - elapsed * 4);
+  }
+
+  // Kirim skor akhir ke Dangerryous Arcade (tidak berpengaruh saat dibuka mandiri).
+  function reportScore(value) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "dangerryous:score", score: Math.max(0, Math.floor(Number(value) || 0)) }, "*");
+      }
+    } catch (e) {}
+  }
+
+  function shuffle(arr) {
+    for (var i = arr.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+    return arr;
+  }
+
+  function newGame() {
+    clearInterval(timerId); timerId = null;
+    deck = []; flipped = []; matched = 0; moves = 0; lock = false; started = false; finished = false; elapsed = 0;
+    movesEl.textContent = "0"; pairsEl.textContent = "0/8"; timeEl.textContent = "0:00";
+    overlay.classList.add("hidden");
+    var cards = [];
+    PAIRS.forEach(function (p, i) { cards.push({ pair: i, s: p.s, c: p.c }); cards.push({ pair: i, s: p.s, c: p.c }); });
+    shuffle(cards); deck = cards;
+    boardEl.innerHTML = "";
+    cards.forEach(function (card, idx) {
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "card"; btn.dataset.index = String(idx);
+      btn.setAttribute("aria-label", "Hidden card " + (idx + 1));
+      var back = document.createElement("span"); back.className = "face back"; back.textContent = "?";
+      var front = document.createElement("span"); front.className = "face front"; front.textContent = card.s; front.style.color = card.c;
+      front.style.textShadow = "0 0 18px " + card.c + "99";
+      btn.appendChild(back); btn.appendChild(front);
+      btn.addEventListener("click", function () { onCard(idx, btn); });
+      boardEl.appendChild(btn);
+    });
+  }
+
+  function startTimer() {
+    started = true; startTime = Date.now();
+    timerId = setInterval(function () {
+      elapsed = Math.floor((Date.now() - startTime) / 1000);
+      timeEl.textContent = fmt(elapsed);
+    }, 250);
+  }
+
+  function onCard(idx, btn) {
+    if (lock || finished || btn.classList.contains("flipped") || btn.classList.contains("matched")) return;
+    if (!started) startTimer();
+    btn.classList.add("flipped");
+    btn.setAttribute("aria-label", "Card " + (idx + 1) + " showing " + deck[idx].s);
+    flipped.push({ idx: idx, el: btn });
+    if (flipped.length < 2) return;
+
+    moves++; movesEl.textContent = String(moves);
+    var a = flipped[0], b = flipped[1];
+    if (deck[a.idx].pair === deck[b.idx].pair) {
+      a.el.classList.add("matched"); b.el.classList.add("matched");
+      a.el.classList.remove("flipped"); b.el.classList.remove("flipped");
+      matched++; pairsEl.textContent = matched + "/8";
+      flipped = [];
+      if (matched === 8) finishGame();
+    } else {
+      lock = true;
+      a.el.classList.add("shake"); b.el.classList.add("shake");
+      setTimeout(function () {
+        [a, b].forEach(function (c) { c.el.classList.remove("flipped", "shake"); c.el.setAttribute("aria-label", "Hidden card " + (c.idx + 1)); });
+        flipped = []; lock = false;
+      }, 760);
+    }
+  }
+
+  function finishGame() {
+    finished = true; clearInterval(timerId); timerId = null;
+    elapsed = started ? Math.max(1, Math.round((Date.now() - startTime) / 1000)) : 0;
+    timeEl.textContent = fmt(elapsed);
+    var stars = moves <= 12 ? 3 : moves <= 18 ? 2 : 1;
+    ovStars.textContent = "★★★★★".slice(0, stars) + "☆☆☆".slice(0, 3 - stars);
+    var score = calcScore();
+    var isBest = !best || moves < best.moves || (moves === best.moves && elapsed < best.time);
+    if (isBest) {
+      best = { moves: moves, time: elapsed };
+      renderBest();
+      try { localStorage.setItem("memory-matrix-best", JSON.stringify(best)); } catch (e) {}
+      ovTitle.textContent = "NEW BEST!";
+    } else { ovTitle.textContent = "MATRIX CLEARED!"; }
+    ovText.textContent = "Score: " + score + " — you matched all 8 pairs in " + moves + " moves and " + fmt(elapsed) + (isBest ? " — a new personal best!" : ". Best: " + best.moves + " moves.");
+    reportScore(score);
+    setTimeout(function () { overlay.classList.remove("hidden"); }, 380);
+  }
+
+  restartBtn.addEventListener("click", newGame);
+  playAgainBtn.addEventListener("click", newGame);
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "r" || e.key === "R") newGame();
+  });
+
+  newGame();
+})();
+</script>
+</body>
+</html>

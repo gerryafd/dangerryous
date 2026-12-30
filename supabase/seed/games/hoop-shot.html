@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#070716">
+<title>Hoop Shot</title>
+<style>
+  :root { color-scheme: dark; --cyan:#22d3ee; --pink:#ec1c7a; --lime:#7cfc00; --yellow:#ffc700; --orange:#ff8a1f; --panel:#11132e; --stroke:#252a5a; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; padding: 10px; overflow: hidden; color: #fff; user-select: none;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    background: radial-gradient(80% 60% at 50% 0%, #3a1a0c 0%, #160f24 55%, #070614 100%);
+  }
+  .hud { width: min(94vw, 840px, calc(64dvh * 1.6)); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .stats { display: flex; gap: clamp(12px, 3.5vw, 28px); align-items: center; }
+  .stat { display: flex; flex-direction: column; line-height: 1.1; }
+  .stat span { font-size: 9px; letter-spacing: 1.7px; color: #a79ab8; text-transform: uppercase; font-weight: 700; }
+  .stat strong { margin-top: 3px; font-size: clamp(17px, 3.8vw, 23px); }
+  #score { color: var(--yellow); text-shadow: 0 0 12px rgba(255,199,0,.45); }
+  #time { color: var(--cyan); } #best { color: var(--lime); }
+  .icon-btn { background: var(--panel); color: #dfe3ff; border: 1.5px solid var(--stroke); border-radius: 10px; padding: 8px 12px; font-weight: 700; font-size: 12px; cursor: pointer; }
+  .icon-btn:active { transform: translateY(1px); }
+  .stage {
+    position: relative; width: min(94vw, 840px, calc(64dvh * 1.6)); aspect-ratio: 800 / 500; border-radius: 16px;
+    border: 2px solid rgba(255,138,31,.4); background: #0b0a1d; overflow: hidden;
+    box-shadow: 0 0 36px rgba(255,138,31,.16), inset 0 0 40px rgba(0,0,0,.55);
+  }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .overlay {
+    position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; padding: 18px; text-align: center; background: rgba(6,5,18,.8); backdrop-filter: blur(4px); transition: opacity .18s ease;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .overlay h1 { margin: 0; font-size: clamp(22px, 5.2vw, 38px); letter-spacing: 2px; color: var(--orange); text-shadow: 0 0 22px rgba(255,138,31,.55); }
+  .overlay h1.lime { color: var(--lime); text-shadow: 0 0 22px rgba(124,252,0,.5); }
+  .overlay h1.cyan { color: var(--cyan); text-shadow: 0 0 22px rgba(34,211,238,.5); }
+  .overlay p { margin: 0; color: #cfc6dd; font-size: clamp(12px, 2.7vw, 14px); line-height: 1.5; max-width: 440px; }
+  .btn {
+    margin-top: 4px; border: 0; cursor: pointer; border-radius: 12px; padding: 11px 25px; font-weight: 800;
+    font-size: clamp(13px, 3vw, 15px); letter-spacing: 1.4px; text-transform: uppercase; color: #241000;
+    background: linear-gradient(135deg, #ffd24d, #ff8a1f); box-shadow: 0 0 22px rgba(255,138,31,.4);
+  }
+  .btn:active { transform: translateY(2px); }
+  .hint { font-size: 11px; color: #8c82a3; letter-spacing: .4px; text-align: center; }
+</style>
+</head>
+<body>
+  <div class="hud">
+    <div class="stats">
+      <div class="stat"><span>Score</span><strong id="score">0</strong></div>
+      <div class="stat"><span>Time</span><strong id="time">0:45</strong></div>
+      <div class="stat"><span>Best</span><strong id="best">0</strong></div>
+    </div>
+    <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pause or resume">II</button>
+  </div>
+
+  <div class="stage">
+    <canvas id="cv" aria-label="Hoop Shot basketball game"></canvas>
+    <div class="overlay" id="overlay">
+      <h1 id="ovTitle">HOOP SHOT</h1>
+      <p id="ovText">Flick or drag from the ball toward the hoop to shoot. Swishes are worth <b>3 points</b>, a make off the rim is worth <b>2</b>. You have 45 seconds!</p>
+      <button class="btn" id="actionBtn" type="button">Tip Off</button>
+    </div>
+  </div>
+
+  <div class="hint">Drag / flick from the ball to aim &nbsp;·&nbsp; release to shoot &nbsp;·&nbsp; P: pause</div>
+
+<script>
+(function () {
+  "use strict";
+  var W = 800, H = 500, FLOOR = H - 10, G = 1500;
+  var START = { x: 130, y: 392 }, BALL_R = 17;
+  var RIM_HALF = 42, RIM_R = 6, BACK_OFFSET = 26, BACK_W = 9, BACK_TOP = 118, BACK_BOTTOM = 26;
+  var GAME_TIME = 45, K = 4.4, MAX_SPEED = 1280;
+
+  var cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  var scoreEl = document.getElementById("score"), timeEl = document.getElementById("time"), bestEl = document.getElementById("best");
+  var overlay = document.getElementById("overlay"), ovTitle = document.getElementById("ovTitle"), ovText = document.getElementById("ovText");
+  var actionBtn = document.getElementById("actionBtn"), pauseBtn = document.getElementById("pauseBtn");
+
+  var state = "ready"; // ready | running | paused | over
+  var score, best = 0, shots, makes, timeLeft, ball, hoop, aim, resetTimer, flightTime, touchedRim, scored, scoreTimer, popups, netWave, elapsed, last;
+  try { best = parseInt(localStorage.getItem("hoop-shot-best") || "0", 10) || 0; } catch (e) {}
+  bestEl.textContent = String(best);
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+
+  function hoopPos() { return { x: 632, y: hoop.baseY + Math.sin(elapsed * hoop.speed + hoop.phase) * hoop.amp }; }
+
+  function resetBall() {
+    ball = { x: START.x, y: START.y, vx: 0, vy: 0, mode: "aim", spin: 0 };
+    touchedRim = false; scored = false; resetTimer = 0; flightTime = 0; aim = null;
+  }
+
+  function startGame() {
+    score = 0; shots = 0; makes = 0; timeLeft = GAME_TIME; elapsed = 0; popups = []; netWave = 0;
+    hoop = { baseY: 222, speed: 1.05, amp: 42, phase: Math.random() * 6.28 };
+    scoreEl.textContent = "0"; timeEl.textContent = "0:45";
+    hoop.moving = false;
+    resetBall(); shots = 0;
+    state = "running"; hideOverlay(); last = performance.now(); requestAnimationFrame(loop);
+  }
+
+  function showOverlay(title, text, button, cls) {
+    ovTitle.textContent = title; ovText.innerHTML = text; actionBtn.textContent = button; ovTitle.className = cls || "";
+    overlay.classList.remove("hidden");
+  }
+  function hideOverlay() { overlay.classList.add("hidden"); }
+
+  // Kirim skor akhir ke Dangerryous Arcade (tidak berpengaruh saat dibuka mandiri).
+  function reportScore(value) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "dangerryous:score", score: Math.max(0, Math.floor(Number(value) || 0)) }, "*");
+      }
+    } catch (e) {}
+  }
+
+  function pauseGame() {
+    if (state === "running") { state = "paused"; aim = null; showOverlay("PAUSED", "The clock is stopped. Take your time.", "Resume", "cyan"); }
+    else if (state === "paused") { state = "running"; hideOverlay(); last = performance.now(); requestAnimationFrame(loop); }
+  }
+
+  function endGame() {
+    state = "over"; aim = null; timeEl.textContent = "0:00";
+    var isBest = score > best;
+    if (isBest) { best = score; bestEl.textContent = String(best); try { localStorage.setItem("hoop-shot-best", String(best)); } catch (e) {} }
+    var acc = shots ? Math.round(makes / shots * 100) : 0;
+    showOverlay(isBest ? "NEW HIGH SCORE!" : "TIME'S UP!", "Final score: <b>" + score + " points</b> — " + makes + " of " + shots + " shots made (" + acc + "%). Best: " + best + ".", "Play Again", isBest ? "lime" : "");
+    reportScore(score);
+  }
+
+  function launch(sx, sy, ex, ey) {
+    var dx = ex - sx, dy = ey - sy, mag = Math.hypot(dx, dy);
+    if (mag < 34) return;
+    var vx = dx * K, vy = dy * K, sp = Math.hypot(vx, vy);
+    if (sp > MAX_SPEED) { vx = vx / sp * MAX_SPEED; vy = vy / sp * MAX_SPEED; }
+    ball.vx = vx; ball.vy = vy; ball.mode = "flying";
+    shots++; flightTime = 0; touchedRim = false; scored = false;
+  }
+
+  function resetAfterShot(delay) {
+    ball.mode = "dead"; resetTimer = delay;
+  }
+
+  function addPopup(x, y, text, color) { popups.push({ x: x, y: y, text: text, color: color, life: 1.1, max: 1.1 }); }
+
+  function update(dt) {
+    elapsed += dt;
+    if (!hoop.moving) { hoop.moving = true; }
+    // Tingkat kesulitan naik perlahan setelah beberapa tembakan.
+    hoop.speed = 1.05 + Math.min(0.75, makes * 0.07);
+    hoop.amp = 42 + Math.min(16, makes * 1.5);
+
+    timeLeft -= dt;
+    if (timeLeft <= 0) { timeLeft = 0; timeEl.textContent = "0:00"; endGame(); return; }
+    var sec = Math.ceil(timeLeft);
+    timeEl.textContent = "0:" + (sec < 10 ? "0" : "") + sec;
+
+    for (var i = popups.length - 1; i >= 0; i--) { popups[i].y -= 42 * dt; popups[i].life -= dt; if (popups[i].life <= 0) popups.splice(i, 1); }
+    netWave = Math.max(0, netWave - dt * 3.2);
+    if (scoreTimer > 0) scoreTimer -= dt;
+
+    if (ball.mode === "dead") {
+      resetTimer -= dt;
+      if (resetTimer <= 0) { resetBall(); }
+      return;
+    }
+    if (ball.mode !== "flying") return;
+
+    flightTime += dt;
+    if (flightTime > 8) { resetAfterShot(0.4); return; }
+
+    var steps = 4, sdt = dt / steps;
+    for (var s = 0; s < steps; s++) {
+      var hp = hoopPos();
+      var prevY = ball.y, prevX = ball.x;
+      ball.x += ball.vx * sdt; ball.y += ball.vy * sdt; ball.vy += G * sdt; ball.spin += ball.vx * sdt * 0.012;
+
+      // Lantai
+      if (ball.y + BALL_R >= FLOOR) { ball.y = FLOOR - BALL_R; resetAfterShot(0.45); return; }
+
+      // Dinding kiri / kanan
+      if (ball.x - BALL_R < 0) { ball.x = BALL_R; ball.vx = Math.abs(ball.vx) * 0.7; }
+      if (ball.x + BALL_R > W) { ball.x = W - BALL_R; ball.vx = -Math.abs(ball.vx) * 0.7; }
+      // Atap (biar bola tidak hilang ke atas)
+      if (ball.y - BALL_R < 0) { ball.y = BALL_R; ball.vy = Math.abs(ball.vy) * 0.6; }
+
+      // Papan pantul
+      var bx = hp.x + RIM_HALF + BACK_OFFSET;
+      var bTop = hp.y - BACK_TOP, bBottom = hp.y + BACK_BOTTOM;
+      if (ball.y + BALL_R > bTop && ball.y - BALL_R < bBottom) {
+        if (ball.vx > 0 && ball.x + BALL_R > bx && ball.x - BALL_R < bx + BACK_W) {
+          ball.x = bx - BALL_R; ball.vx = -Math.abs(ball.vx) * 0.72; touchedRim = true;
+        } else if (ball.vx < 0 && ball.x - BALL_R < bx + BACK_W && ball.x + BALL_R > bx) {
+          ball.x = bx + BACK_W + BALL_R; ball.vx = Math.abs(ball.vx) * 0.72; touchedRim = true;
+        }
+      }
+
+      // Ring (dua ujung lingkaran)
+      var rims = [{ x: hp.x - RIM_HALF, y: hp.y }, { x: hp.x + RIM_HALF, y: hp.y }];
+      for (var r = 0; r < rims.length; r++) {
+        var dx = ball.x - rims[r].x, dy = ball.y - rims[r].y, dist = Math.hypot(dx, dy), min = BALL_R + RIM_R;
+        if (dist < min && dist > 0.001) {
+          var nx = dx / dist, ny = dy / dist;
+          ball.x = rims[r].x + nx * min; ball.y = rims[r].y + ny * min;
+          var vn = ball.vx * nx + ball.vy * ny;
+          if (vn < 0) { ball.vx -= 1.62 * vn * nx; ball.vy -= 1.62 * vn * ny; ball.vx *= 0.86; ball.vy *= 0.86; touchedRim = true; }
+        }
+      }
+
+      // Deteksi masuk ring: pusat bola turun melewati bidang ring di antara kedua ujungnya.
+      if (!scored && ball.vy > 0 && prevY < hp.y && ball.y >= hp.y && Math.abs(ball.x - hp.x) < RIM_HALF - RIM_R - 4) {
+        scored = true; makes++;
+        var pts = touchedRim ? 2 : 3;
+        score += pts; scoreEl.textContent = String(score);
+        netWave = 1; scoreTimer = 0.45;
+        addPopup(hp.x, hp.y - 46, touchedRim ? "+" + pts : "+3 SWISH!", touchedRim ? "#ffc700" : "#7cfc00");
+        // Bola tetap jatuh melewati jaring, lalu di-reset saat menyentuh lantai.
+      }
+    }
+  }
+
+  function rr(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  function drawHoop(hp) {
+    // Penyangga & tiang
+    ctx.strokeStyle = "#3a3f77"; ctx.lineWidth = 10; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(hp.x + RIM_HALF + BACK_OFFSET + BACK_W, hp.y - 70); ctx.lineTo(760, hp.y - 70); ctx.lineTo(760, 92); ctx.stroke();
+    // Papan pantul
+    var bx = hp.x + RIM_HALF + BACK_OFFSET, bTop = hp.y - BACK_TOP, bH = BACK_TOP + BACK_BOTTOM;
+    ctx.save(); ctx.shadowColor = "#ec1c7a"; ctx.shadowBlur = 14;
+    ctx.fillStyle = "rgba(18,20,48,.92)"; rr(bx, bTop, BACK_W, bH, 4); ctx.fill();
+    ctx.strokeStyle = "#ec1c7a"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.restore();
+    // Kotak target di papan
+    ctx.strokeStyle = "rgba(255,255,255,.65)"; ctx.lineWidth = 2.5;
+    ctx.strokeRect(bx + 2, hp.y - 82, 5, 64);
+    // Jaring
+    var netH = 58, netBot = hp.y + 60;
+    ctx.strokeStyle = "rgba(232,238,255,.82)"; ctx.lineWidth = 2;
+    for (var i = 0; i <= 6; i++) {
+      var t = i / 6, tx = hp.x - RIM_HALF + t * RIM_HALF * 2;
+      var bxN = hp.x - RIM_HALF * 0.55 + t * RIM_HALF * 1.1;
+      var wob = netWave * Math.sin(netWave * 12 + i * 1.3) * 7;
+      ctx.beginPath(); ctx.moveTo(tx, hp.y + 2); ctx.quadraticCurveTo((tx + bxN) / 2 + wob * 0.5, hp.y + netH * 0.55, bxN + wob, netBot - netWave * 8); ctx.stroke();
+    }
+    for (var j = 1; j <= 3; j++) {
+      var yy = hp.y + (netH * j) / 3.4, half = RIM_HALF * (1 - j * 0.14), wob2 = netWave * Math.sin(netWave * 9 + j) * 4;
+      ctx.beginPath(); ctx.moveTo(hp.x - half + wob2, yy); ctx.quadraticCurveTo(hp.x, yy + netWave * 9, hp.x + half + wob2, yy); ctx.stroke();
+    }
+    // Ring
+    ctx.save(); ctx.shadowColor = "#ff8a1f"; ctx.shadowBlur = 16;
+    ctx.strokeStyle = "#ff8a1f"; ctx.lineWidth = RIM_R * 1.7; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(hp.x - RIM_HALF, hp.y); ctx.lineTo(hp.x + RIM_HALF, hp.y); ctx.stroke();
+    ctx.fillStyle = "#ffb45e";
+    ctx.beginPath(); ctx.arc(hp.x - RIM_HALF, hp.y, RIM_R, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(hp.x + RIM_HALF, hp.y, RIM_R, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBall(x, y, r, spin) {
+    ctx.save();
+    ctx.shadowColor = "#ff8a1f"; ctx.shadowBlur = 18;
+    var g = ctx.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r);
+    g.addColorStop(0, "#ffd08a"); g.addColorStop(.6, "#ff8a1f"); g.addColorStop(1, "#c9500a");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.save(); ctx.translate(x, y); ctx.rotate(spin || 0);
+    ctx.strokeStyle = "rgba(50,18,0,.8)"; ctx.lineWidth = 2; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-r * 1.15, 0, r * 0.9, -0.85, 0.85); ctx.stroke();
+    ctx.beginPath(); ctx.arc(r * 1.15, 0, r * 0.9, Math.PI - 0.85, Math.PI + 0.85); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawAim() {
+    if (!aim || !ball || ball.mode !== "aim") return;
+    var dx = aim.x - aim.startX, dy = aim.y - aim.startY, mag = Math.hypot(dx, dy);
+    if (mag < 8) return;
+    // Garis bidik
+    var ex = aim.startX + dx, ey = aim.startY + dy;
+    ctx.save();
+    ctx.strokeStyle = mag < 34 ? "rgba(255,255,255,.28)" : "rgba(124,252,0,.75)";
+    ctx.lineWidth = 3; ctx.setLineDash([7, 7]); ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(START.x, START.y); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.setLineDash([]);
+    // Panah
+    if (mag >= 34) {
+      var ux = dx / mag, uy = dy / mag, ax = START.x + ux * 50, ay = START.y + uy * 50;
+      ctx.fillStyle = "rgba(124,252,0,.9)";
+      ctx.beginPath(); ctx.moveTo(ax + ux * 12, ay + uy * 12); ctx.lineTo(ax - uy * 8, ay + ux * 8); ctx.lineTo(ax + uy * 8, ay - ux * 8); ctx.closePath(); ctx.fill();
+      // Prediksi lintasan
+      var fx = START.x, fy = START.y, fvx = dx * K, fvy = dy * K, fsp = Math.hypot(fvx, fvy);
+      if (fsp > MAX_SPEED) { fvx = fvx / fsp * MAX_SPEED; fvy = fvy / fsp * MAX_SPEED; }
+      var pdt = 0.038;
+      ctx.fillStyle = "rgba(255,255,255,.55)";
+      for (var i = 0; i < 55; i++) {
+        fx += fvx * pdt; fy += fvy * pdt; fvy += G * pdt;
+        if (fy > FLOOR - BALL_R || fx > W - BALL_R) break;
+        if (i % 2 === 0) { ctx.beginPath(); ctx.arc(fx, fy, 2.6, 0, Math.PI * 2); ctx.fill(); }
+      }
+    }
+    ctx.restore();
+  }
+
+  function draw() {
+    // Latar arena
+    var bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#1a1038"); bg.addColorStop(.62, "#0f0c26"); bg.addColorStop(1, "#090817");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    // Lampu sorot
+    var glow = ctx.createRadialGradient(640, 200, 20, 640, 200, 300);
+    glow.addColorStop(0, "rgba(255,138,31,.16)"); glow.addColorStop(.55, "rgba(236,28,122,.07)"); glow.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = glow; ctx.fillRect(280, 0, 520, H);
+    // Penonton (titik-titik di tribun atas)
+    for (var i = 0; i < 46; i++) {
+      var cx = 30 + (i * 67) % 740, cy = 26 + (i * 29) % 62;
+      ctx.fillStyle = i % 3 === 0 ? "rgba(34,211,238,.22)" : i % 3 === 1 ? "rgba(236,28,122,.2)" : "rgba(255,199,0,.2)";
+      ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill();
+    }
+    // Garis tribun
+    ctx.strokeStyle = "rgba(120,130,220,.14)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, 100); ctx.lineTo(W, 100); ctx.stroke();
+    // Lantai lapangan
+    var fg = ctx.createLinearGradient(0, FLOOR - 24, 0, H); fg.addColorStop(0, "#3b2414"); fg.addColorStop(1, "#1e120b");
+    ctx.fillStyle = fg; ctx.fillRect(0, FLOOR, W, H - FLOOR);
+    ctx.fillStyle = "rgba(255,180,94,.5)"; ctx.fillRect(0, FLOOR, W, 3);
+
+    // Ring & papan
+    var hp = hoopPos();
+    drawHoop(hp);
+
+    // Bola
+    if (ball) drawBall(ball.x, ball.y, BALL_R, ball.spin);
+
+    // Panduan bidik saat bola siap
+    drawAim();
+    if (state === "running" && ball && ball.mode === "aim" && !aim) {
+      ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.font = "700 15px Trebuchet MS, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("Drag / flick from the ball to shoot!", 300, 46);
+      // denyut lembut di bola
+      var pr = 24 + Math.sin(elapsed * 4) * 4;
+      ctx.strokeStyle = "rgba(255,199,0,.35)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(ball.x, ball.y, pr, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Popup skor
+    for (var p = 0; p < popups.length; p++) {
+      var po = popups[p]; ctx.save(); ctx.globalAlpha = Math.min(1, po.life / po.max * 1.4);
+      ctx.font = "900 28px Trebuchet MS, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = po.color;
+      ctx.shadowColor = po.color; ctx.shadowBlur = 16; ctx.fillText(po.text, po.x, po.y); ctx.restore();
+    }
+  }
+
+  function loop(now) {
+    if (state !== "running") { draw(); return; }
+    var dt = Math.min((now - last) / 1000, 0.034); last = now;
+    update(dt); draw();
+    if (state === "running") requestAnimationFrame(loop);
+  }
+
+  function toCanvas(e) {
+    var rect = cv.getBoundingClientRect();
+    return { x: (e.clientX - rect.left) / rect.width * W, y: (e.clientY - rect.top) / rect.height * H };
+  }
+
+  cv.addEventListener("pointerdown", function (e) {
+    if (state !== "running" || !ball || ball.mode !== "aim") return;
+    e.preventDefault();
+    var p = toCanvas(e);
+    aim = { startX: p.x, startY: p.y, x: p.x, y: p.y, pointerId: e.pointerId };
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  cv.addEventListener("pointermove", function (e) {
+    if (!aim || e.pointerId !== aim.pointerId) return;
+    e.preventDefault();
+    var p = toCanvas(e); aim.x = p.x; aim.y = p.y;
+  });
+  function endAim(e) {
+    if (!aim || e.pointerId !== aim.pointerId) return;
+    var a = aim; aim = null;
+    if (state === "running" && ball && ball.mode === "aim") launch(a.startX, a.startY, a.x, a.y);
+  }
+  cv.addEventListener("pointerup", endAim);
+  cv.addEventListener("pointercancel", function (e) { if (aim && e.pointerId === aim.pointerId) aim = null; });
+
+  actionBtn.addEventListener("click", function () { if (state === "paused") pauseGame(); else startGame(); });
+  pauseBtn.addEventListener("click", pauseGame);
+
+  document.addEventListener("keydown", function (e) {
+    var k = e.key.toLowerCase();
+    if (k === "p" || k === "escape") { e.preventDefault(); pauseGame(); }
+    else if (k === " " || k === "enter") {
+      e.preventDefault();
+      if (state === "ready" || state === "over") startGame(); else if (state === "paused") pauseGame();
+    }
+  }, { passive: false });
+  document.addEventListener("visibilitychange", function () { if (document.hidden && state === "running") pauseGame(); });
+
+  resize();
+  // Gambar kondisi awal di belakang overlay.
+  score = 0; shots = 0; makes = 0; timeLeft = GAME_TIME; elapsed = 0; popups = []; netWave = 0; scoreTimer = 0;
+  hoop = { baseY: 222, speed: 1.05, amp: 42, phase: 0.6, moving: false };
+  resetBall(); draw();
+})();
+</script>
+</body>
+</html>

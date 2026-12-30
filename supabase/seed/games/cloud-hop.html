@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#070716">
+<title>Cloud Hop</title>
+<style>
+  :root { color-scheme: dark; --cyan:#22d3ee; --pink:#ec1c7a; --lime:#7cfc00; --yellow:#ffc700; --purple:#b388ff; --panel:#11132e; --stroke:#252a5a; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 9px; padding: 10px; overflow: hidden; color: #fff; user-select: none;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    background: radial-gradient(80% 60% at 50% 0%, #102a5c 0%, #0a0b22 55%, #060614 100%);
+  }
+  .hud { width: min(92vw, 64dvh, 430px); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .stats { display: flex; gap: clamp(10px, 3vw, 18px); align-items: center; }
+  .stat { display: flex; flex-direction: column; line-height: 1.1; }
+  .stat span { font-size: 9px; letter-spacing: 1.6px; color: #8b90bd; text-transform: uppercase; font-weight: 700; }
+  .stat strong { margin-top: 3px; font-size: clamp(15px, 3.4vw, 19px); white-space: nowrap; }
+  #height { color: var(--cyan); } #stars { color: var(--yellow); } #best { color: var(--lime); }
+  .icon-btn { background: var(--panel); color: #dfe3ff; border: 1.5px solid var(--stroke); border-radius: 10px; padding: 8px 11px; font-weight: 700; font-size: 12px; cursor: pointer; }
+  .icon-btn:active { transform: translateY(1px); }
+  .stage {
+    position: relative; width: min(92vw, 64dvh, 430px); aspect-ratio: 420 / 640; border-radius: 18px;
+    border: 2px solid rgba(34,211,238,.38); background: #070a1c; overflow: hidden;
+    box-shadow: 0 0 36px rgba(34,211,238,.16), inset 0 0 40px rgba(0,0,0,.55);
+  }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .overlay {
+    position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; padding: 22px; text-align: center; background: rgba(5,6,20,.8); backdrop-filter: blur(4px); transition: opacity .18s ease;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .overlay h1 { margin: 0; font-size: clamp(24px, 6vw, 38px); letter-spacing: 2px; color: var(--cyan); text-shadow: 0 0 22px rgba(34,211,238,.55); }
+  .overlay h1.lime { color: var(--lime); text-shadow: 0 0 22px rgba(124,252,0,.5); }
+  .overlay h1.pink { color: var(--pink); text-shadow: 0 0 22px rgba(236,28,122,.55); }
+  .overlay p { margin: 0; color: #b8bce0; font-size: clamp(12px, 2.8vw, 14px); line-height: 1.55; max-width: 300px; }
+  .btn {
+    margin-top: 5px; border: 0; cursor: pointer; border-radius: 12px; padding: 12px 26px; font-weight: 800;
+    font-size: 15px; letter-spacing: 1.5px; text-transform: uppercase; color: #04222a;
+    background: linear-gradient(135deg, #9af3ff, #22d3ee); box-shadow: 0 0 22px rgba(34,211,238,.4);
+  }
+  .btn:active { transform: translateY(2px); }
+  .hint { font-size: 11px; color: #6e74a3; letter-spacing: .5px; text-align: center; }
+</style>
+</head>
+<body>
+  <div class="hud">
+    <div class="stats">
+      <div class="stat"><span>Height</span><strong id="height">0 m</strong></div>
+      <div class="stat"><span>Stars</span><strong id="stars">0</strong></div>
+      <div class="stat"><span>Best</span><strong id="best">0 m</strong></div>
+    </div>
+    <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pause or resume">II</button>
+  </div>
+
+  <div class="stage">
+    <canvas id="cv" aria-label="Cloud Hop platform jumper"></canvas>
+    <div class="overlay" id="overlay">
+      <h1 id="ovTitle">CLOUD HOP</h1>
+      <p id="ovText">Bounce from cloud to cloud and climb as high as you can! Move with the arrow keys / A D, or drag your finger on the screen. Grab stars for bonus height.</p>
+      <button class="btn" id="actionBtn" type="button">Start Climbing</button>
+    </div>
+  </div>
+
+  <div class="hint">Arrow keys / A D or drag to move &nbsp;·&nbsp; the screen wraps at the edges &nbsp;·&nbsp; P: pause</div>
+
+<script>
+(function () {
+  "use strict";
+  var W = 420, H = 640, GRAV = 1550, JUMP = -840, MOVE = 430, PW = 40, PH = 34;
+  var GROUND_Y = 80, START_Y = GROUND_Y - 20 - PH / 2;
+
+  var cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  var heightEl = document.getElementById("height"), starsEl = document.getElementById("stars"), bestEl = document.getElementById("best");
+  var overlay = document.getElementById("overlay"), ovTitle = document.getElementById("ovTitle"), ovText = document.getElementById("ovText");
+  var actionBtn = document.getElementById("actionBtn"), pauseBtn = document.getElementById("pauseBtn");
+
+  var state = "ready"; // ready | running | paused | over
+  var player, platforms, stars, cameraY, highestPlatY, bonusStars, starsGot, best = 0, keys = { left: false, right: false };
+  var pointer = { active: false, x: 0, id: null }, last = 0, squish = 0, elapsed = 0, spawnCount = 0;
+  try { best = parseInt(localStorage.getItem("cloud-hop-best") || "0", 10) || 0; } catch (e) {}
+  bestEl.textContent = best + " m";
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+
+  function scoreNow() { return Math.max(0, Math.floor((START_Y - player.y) / 10)) + bonusStars; }
+
+  function showOverlay(title, text, button, cls) {
+    ovTitle.textContent = title; ovText.innerHTML = text; actionBtn.textContent = button; ovTitle.className = cls || "";
+    overlay.classList.remove("hidden");
+  }
+  function hideOverlay() { overlay.classList.add("hidden"); }
+
+  // Kirim skor akhir ke Dangerryous Arcade (tidak berpengaruh saat dibuka mandiri).
+  function reportScore(value) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "dangerryous:score", score: Math.max(0, Math.floor(Number(value) || 0)) }, "*");
+      }
+    } catch (e) {}
+  }
+
+  function nextPlatformY() {
+    var climb = Math.max(0, -highestPlatY);
+    var minGap = 70 + Math.min(30, climb * 0.012);
+    var maxGap = 108 + Math.min(34, climb * 0.014);
+    return highestPlatY - (minGap + Math.random() * (maxGap - minGap));
+  }
+
+  function addPlatform(y) {
+    var climb = Math.max(0, -y);
+    var movingChance = Math.min(0.34, climb * 0.00035);
+    var moving = Math.random() < movingChance;
+    var w = moving ? 66 : 78;
+    var x = 12 + Math.random() * (W - w - 24);
+    platforms.push({ x: x, y: y, w: w, type: moving ? "moving" : "normal", vx: moving ? (Math.random() < .5 ? -1 : 1) * (55 + Math.random() * 50) : 0 });
+  }
+
+  function addStar(platform) {
+    if (Math.random() < 0.45 && platform.y < -260) {
+      stars.push({ x: platform.x + platform.w / 2, y: platform.y - 38, got: false });
+    }
+  }
+
+  function fillPlatforms() {
+    while (highestPlatY > cameraY - H * 1.25) {
+      var y = nextPlatformY();
+      addPlatform(y);
+      var p = platforms[platforms.length - 1];
+      addStar(p);
+      highestPlatY = y;
+    }
+  }
+
+  function startGame() {
+    cameraY = 0; highestPlatY = GROUND_Y; bonusStars = 0; starsGot = 0; squish = 0; elapsed = 0; spawnCount = 0;
+    platforms = [{ x: W / 2 - 62, y: GROUND_Y, w: 124, type: "normal", vx: 0 }];
+    stars = [];
+    player = { x: W / 2, y: START_Y, vx: 0, vy: -820, facing: 1 };
+    fillPlatforms();
+    heightEl.textContent = "0 m"; starsEl.textContent = "0";
+    state = "running"; hideOverlay(); last = performance.now(); requestAnimationFrame(loop);
+  }
+
+  function pauseGame() {
+    if (state === "running") { state = "paused"; pointer.active = false; showOverlay("PAUSED", "The clouds will wait for you.", "Resume", ""); }
+    else if (state === "paused") { state = "running"; hideOverlay(); last = performance.now(); requestAnimationFrame(loop); }
+  }
+
+  function gameOver() {
+    state = "over"; pointer.active = false;
+    var sc = scoreNow(), isBest = sc > best;
+    if (isBest) { best = sc; bestEl.textContent = best + " m"; try { localStorage.setItem("cloud-hop-best", String(best)); } catch (e) {} }
+    showOverlay(isBest ? "NEW HIGH SCORE!" : "SO CLOSE!", "You climbed <b>" + sc + " m</b> and grabbed <b>" + starsGot + "</b> star" + (starsGot === 1 ? "" : "s") + ". Best: " + best + " m.", "Climb Again", isBest ? "lime" : "pink");
+    reportScore(sc);
+  }
+
+  function update(dt) {
+    elapsed += dt;
+    squish = Math.max(0, squish - dt * 5);
+
+    // Gerak horizontal: keyboard atau drag.
+    var targetVx = 0;
+    if (keys.left) targetVx -= MOVE;
+    if (keys.right) targetVx += MOVE;
+    if (pointer.active && !keys.left && !keys.right) {
+      targetVx = Math.max(-560, Math.min(560, (pointer.x - player.x) * 8));
+    }
+    player.vx += (targetVx - player.vx) * Math.min(1, dt * 14);
+    if (Math.abs(player.vx) > 20) player.facing = player.vx > 0 ? 1 : -1;
+
+    var prevBottom = player.y + PH / 2;
+    player.vy += GRAV * dt;
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
+    // Layar melingkar kiri-kanan.
+    if (player.x < -PW / 2) player.x = W + PW / 2;
+    if (player.x > W + PW / 2) player.x = -PW / 2;
+
+    // Platform bergerak.
+    for (var i = 0; i < platforms.length; i++) {
+      var p = platforms[i];
+      if (p.type === "moving") {
+        p.x += p.vx * dt;
+        if (p.x < 8) { p.x = 8; p.vx = Math.abs(p.vx); }
+        if (p.x + p.w > W - 8) { p.x = W - 8 - p.w; p.vx = -Math.abs(p.vx); }
+      }
+    }
+
+    // Tabrakan hanya saat jatuh (vy > 0).
+    if (player.vy > 0) {
+      var bottom = player.y + PH / 2;
+      for (var j = 0; j < platforms.length; j++) {
+        var q = platforms[j];
+        if (prevBottom <= q.y + 3 && bottom >= q.y && player.x + 13 > q.x && player.x - 13 < q.x + q.w) {
+          player.y = q.y - PH / 2; player.vy = JUMP; squish = 1;
+          break;
+        }
+      }
+    }
+
+    // Bintang.
+    for (var s = 0; s < stars.length; s++) {
+      var st = stars[s];
+      if (!st.got && Math.abs(player.x - st.x) < 30 && Math.abs(player.y - st.y) < 34) {
+        st.got = true; starsGot++; bonusStars += 25;
+        starsEl.textContent = String(starsGot);
+      }
+    }
+
+    // Kamera naik mengikuti pemain.
+    var threshold = cameraY + H * 0.42;
+    if (player.y < threshold) cameraY = player.y - H * 0.42;
+
+    // Bersihkan objek yang sudah lewat jauh di bawah layar.
+    var cutoff = cameraY + H + 80;
+    for (var k = platforms.length - 1; k >= 0; k--) if (platforms[k].y > cutoff) platforms.splice(k, 1);
+    for (var m = stars.length - 1; m >= 0; m--) if (stars[m].y > cutoff) stars.splice(m, 1);
+    fillPlatforms();
+
+    var sc = scoreNow();
+    heightEl.textContent = sc + " m";
+    if (player.y - cameraY > H + 50) { gameOver(); return; }
+  }
+
+  function rr(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  function drawStar(x, y, r, color) {
+    ctx.save(); ctx.translate(x, y); ctx.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var ang = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 === 0 ? r : r * 0.45;
+      var px = Math.cos(ang) * rad, py = Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath(); ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 12; ctx.fill(); ctx.restore();
+  }
+
+  function drawPlayer(sx, sy) {
+    var sq = 1 + squish * 0.14, st = 1 - squish * 0.1;
+    ctx.save(); ctx.translate(sx, sy);
+    // jejak awan kecil
+    ctx.fillStyle = "rgba(34,211,238,.18)";
+    ctx.beginPath(); ctx.arc(-player.vx * 0.035 * player.facing, 20, 12 + squish * 4, 0, Math.PI * 2); ctx.fill();
+    ctx.scale(sq, st);
+    // badan awan (tiga gumpalan)
+    ctx.save(); ctx.shadowColor = "#22d3ee"; ctx.shadowBlur = 20;
+    var g = ctx.createLinearGradient(0, -PH / 2, 0, PH / 2); g.addColorStop(0, "#f2fdff"); g.addColorStop(.55, "#9befff"); g.addColorStop(1, "#3cc9e6");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(-12, 2, 15, 0, Math.PI * 2); ctx.arc(12, 2, 15, 0, Math.PI * 2); ctx.arc(0, -7, 17, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    rr(-19, 3, 38, 14, 7); ctx.fill();
+    // pipi
+    ctx.fillStyle = "rgba(236,28,122,.55)";
+    ctx.beginPath(); ctx.arc(-13, 5, 3.6, 0, Math.PI * 2); ctx.arc(13, 5, 3.6, 0, Math.PI * 2); ctx.fill();
+    // mata
+    ctx.fillStyle = "#072033";
+    var look = player.facing * 2.2;
+    ctx.beginPath(); ctx.arc(-7 + look, -3, 3.4, 0, Math.PI * 2); ctx.arc(7 + look, -3, 3.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(-6 + look, -4.3, 1.2, 0, Math.PI * 2); ctx.arc(8 + look, -4.3, 1.2, 0, Math.PI * 2); ctx.fill();
+    // mulut
+    ctx.strokeStyle = "#0b4b63"; ctx.lineWidth = 2; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.arc(look, 4, 4, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    ctx.restore();
+  }
+
+  function draw() {
+    // Langit malam bergradasi
+    var sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, "#0b1238"); sky.addColorStop(.55, "#10123a"); sky.addColorStop(1, "#1a1140");
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    // Bulan
+    ctx.save(); ctx.shadowColor = "rgba(255,244,200,.6)"; ctx.shadowBlur = 34;
+    ctx.fillStyle = "#fff3c4"; ctx.beginPath(); ctx.arc(338, 108, 38, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    ctx.fillStyle = "rgba(210,190,140,.32)";
+    ctx.beginPath(); ctx.arc(326, 96, 8, 0, Math.PI * 2); ctx.arc(352, 118, 6, 0, Math.PI * 2); ctx.arc(342, 88, 4, 0, Math.PI * 2); ctx.fill();
+    // Bintang latar parallax
+    for (var i = 0; i < 44; i++) {
+      var bx = (i * 97.3 + 13) % W;
+      var by = ((i * 61.7 + cameraY * (0.1 + (i % 3) * 0.05)) % (H + 40) + (H + 40)) % (H + 40) - 20;
+      var tw = 0.45 + 0.45 * Math.sin(elapsed * 2 + i * 1.7);
+      ctx.fillStyle = "rgba(220,230,255," + (0.25 + tw * 0.5) + ")";
+      ctx.fillRect(bx, by, i % 5 === 0 ? 3 : 2, i % 5 === 0 ? 3 : 2);
+    }
+
+    // Platform
+    for (var p = 0; p < platforms.length; p++) {
+      var pl = platforms[p], sy = pl.y - cameraY;
+      if (sy < -30 || sy > H + 30) continue;
+      var isMove = pl.type === "moving", col = isMove ? "#ec1c7a" : "#22d3ee";
+      ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 14;
+      ctx.fillStyle = "rgba(10,14,40,.92)"; rr(pl.x, sy, pl.w, 16, 9); ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = col; rr(pl.x + 7, sy + 3, pl.w - 14, 4, 2); ctx.fill();
+      if (isMove) {
+        ctx.fillStyle = "rgba(255,255,255,.65)";
+        var dir = pl.vx > 0 ? 1 : -1, mx = pl.x + pl.w / 2;
+        ctx.beginPath(); ctx.moveTo(mx + dir * 7, sy + 11); ctx.lineTo(mx - dir * 3, sy + 7); ctx.lineTo(mx - dir * 3, sy + 15); ctx.closePath(); ctx.fill();
+      }
+    }
+
+    // Bintang koleksi
+    for (var s = 0; s < stars.length; s++) {
+      var st = stars[s]; if (st.got) continue;
+      var ssy = st.y - cameraY; if (ssy < -30 || ssy > H + 30) continue;
+      drawStar(st.x, ssy + Math.sin(elapsed * 3 + s) * 3.5, 11, "#ffc700");
+    }
+
+    // Pemain
+    if (player) {
+      var py = player.y - cameraY;
+      // Lingkaran bayangan di bawah saat dekat platform
+      drawPlayer(player.x, py);
+    }
+  }
+
+  function loop(now) {
+    if (state !== "running") { draw(); return; }
+    var dt = Math.min((now - last) / 1000, 0.033); last = now;
+    update(dt); draw();
+    if (state === "running") requestAnimationFrame(loop);
+  }
+
+  function toCanvasX(e) { var rect = cv.getBoundingClientRect(); return (e.clientX - rect.left) / rect.width * W; }
+
+  cv.addEventListener("pointerdown", function (e) {
+    if (state !== "running") return;
+    e.preventDefault();
+    pointer.active = true; pointer.id = e.pointerId; pointer.x = toCanvasX(e);
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  cv.addEventListener("pointermove", function (e) {
+    if (!pointer.active || e.pointerId !== pointer.id) return;
+    e.preventDefault(); pointer.x = toCanvasX(e);
+  });
+  function release(e) { if (pointer.active && e.pointerId === pointer.id) { pointer.active = false; pointer.id = null; } }
+  cv.addEventListener("pointerup", release);
+  cv.addEventListener("pointercancel", release);
+
+  actionBtn.addEventListener("click", function () { if (state === "paused") pauseGame(); else startGame(); });
+  pauseBtn.addEventListener("click", pauseGame);
+
+  document.addEventListener("keydown", function (e) {
+    var k = e.key.toLowerCase();
+    if (k === "arrowleft" || k === "a") { keys.left = true; e.preventDefault(); }
+    if (k === "arrowright" || k === "d") { keys.right = true; e.preventDefault(); }
+    if (k === "p" || k === "escape") { e.preventDefault(); pauseGame(); }
+    else if (k === " " || k === "enter") {
+      e.preventDefault();
+      if (state === "ready" || state === "over") startGame(); else if (state === "paused") pauseGame();
+    }
+  }, { passive: false });
+  document.addEventListener("keyup", function (e) {
+    var k = e.key.toLowerCase();
+    if (k === "arrowleft" || k === "a") keys.left = false;
+    if (k === "arrowright" || k === "d") keys.right = false;
+  });
+  document.addEventListener("visibilitychange", function () { if (document.hidden && state === "running") pauseGame(); });
+
+  resize();
+  // Kondisi awal di belakang overlay.
+  cameraY = 0; bonusStars = 0; starsGot = 0; squish = 0; elapsed = 0; highestPlatY = GROUND_Y;
+  platforms = [{ x: W / 2 - 62, y: GROUND_Y, w: 124, type: "normal", vx: 0 }]; stars = [];
+  player = { x: W / 2, y: START_Y, vx: 0, vy: 0, facing: 1 };
+  fillPlatforms(); draw();
+})();
+</script>
+</body>
+</html>

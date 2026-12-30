@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#070716">
+<title>Turbo Lane</title>
+<style>
+  :root { color-scheme: dark; --cyan:#22d3ee; --pink:#ec1c7a; --lime:#7cfc00; --yellow:#ffc700; --panel:#11132e; --stroke:#252a5a; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 9px; padding: 10px; overflow: hidden; color: #fff; user-select: none;
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    background: radial-gradient(80% 60% at 50% 0%, #1b1147 0%, #0a0b22 55%, #060614 100%);
+  }
+  .hud { width: min(92vw, 64dvh, 430px); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .stats { display: flex; gap: clamp(10px, 3vw, 20px); align-items: center; }
+  .stat { display: flex; flex-direction: column; line-height: 1.1; }
+  .stat span { font-size: 9px; letter-spacing: 1.6px; color: #8b90bd; text-transform: uppercase; font-weight: 700; }
+  .stat strong { margin-top: 3px; font-size: clamp(15px, 3.4vw, 19px); white-space: nowrap; }
+  #dist { color: var(--lime); } #spd { color: var(--cyan); } #best { color: var(--yellow); }
+  .icon-btn { background: var(--panel); color: #dfe3ff; border: 1.5px solid var(--stroke); border-radius: 10px; padding: 8px 11px; font-weight: 700; font-size: 12px; cursor: pointer; }
+  .icon-btn:active { transform: translateY(1px); }
+  .stage {
+    position: relative; width: min(92vw, 64dvh, 430px); aspect-ratio: 420 / 640; border-radius: 18px;
+    border: 2px solid rgba(236,28,122,.38); background: #05060f; overflow: hidden;
+    box-shadow: 0 0 36px rgba(236,28,122,.16), inset 0 0 40px rgba(0,0,0,.55);
+  }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .drive { position: absolute; left: 0; right: 0; bottom: 12px; z-index: 1; display: flex; justify-content: space-between; padding: 0 12px; pointer-events: none; }
+  .drive button {
+    pointer-events: auto; width: 58px; height: 58px; border-radius: 50%; border: 2px solid rgba(34,211,238,.55);
+    background: rgba(9,10,28,.62); color: #b9f8ff; font-size: 24px; cursor: pointer; touch-action: manipulation;
+    backdrop-filter: blur(3px);
+  }
+  .drive button:active { background: rgba(34,211,238,.28); transform: scale(.95); }
+  @media (hover: hover) and (pointer: fine) { .drive { opacity: .38; transition: opacity .2s; } .stage:hover .drive { opacity: 1; } }
+  .overlay {
+    position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; padding: 22px; text-align: center; background: rgba(5,6,20,.8); backdrop-filter: blur(4px); transition: opacity .18s ease;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .overlay h1 { margin: 0; font-size: clamp(24px, 6vw, 38px); letter-spacing: 2px; color: var(--pink); text-shadow: 0 0 22px rgba(236,28,122,.55); }
+  .overlay h1.lime { color: var(--lime); text-shadow: 0 0 22px rgba(124,252,0,.5); }
+  .overlay h1.cyan { color: var(--cyan); text-shadow: 0 0 22px rgba(34,211,238,.5); }
+  .overlay p { margin: 0; color: #b8bce0; font-size: clamp(12px, 2.8vw, 14px); line-height: 1.55; max-width: 300px; }
+  .btn {
+    margin-top: 5px; border: 0; cursor: pointer; border-radius: 12px; padding: 12px 26px; font-weight: 800;
+    font-size: 15px; letter-spacing: 1.5px; text-transform: uppercase; color: #06210a;
+    background: linear-gradient(135deg, #a8ff4d, #3ee6a8); box-shadow: 0 0 22px rgba(124,252,0,.4);
+  }
+  .btn:active { transform: translateY(2px); }
+  .hint { font-size: 11px; color: #6e74a3; letter-spacing: .5px; text-align: center; }
+</style>
+</head>
+<body>
+  <div class="hud">
+    <div class="stats">
+      <div class="stat"><span>Distance</span><strong id="dist">0 m</strong></div>
+      <div class="stat"><span>Speed</span><strong id="spd">0 km/h</strong></div>
+    </div>
+    <div class="stat" style="align-items:flex-end"><span>Best</span><strong id="best">0 m</strong></div>
+    <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pause or resume">II</button>
+  </div>
+
+  <div class="stage">
+    <canvas id="cv" aria-label="Turbo Lane highway game"></canvas>
+    <div class="drive" aria-hidden="true">
+      <button id="leftBtn" type="button" aria-label="Steer left">◀</button>
+      <button id="rightBtn" type="button" aria-label="Steer right">▶</button>
+    </div>
+    <div class="overlay" id="overlay">
+      <h1 id="ovTitle">TURBO LANE</h1>
+      <p id="ovText">Weave through traffic on a neon highway. The faster you drive, the higher your score — don't crash!</p>
+      <button class="btn" id="actionBtn" type="button">Start Engine</button>
+    </div>
+  </div>
+
+  <div class="hint">Arrow keys / A D or swipe / tap the arrows to change lanes</div>
+
+<script>
+(function () {
+  "use strict";
+  var W = 420, H = 640;
+  var ROAD_L = 42, ROAD_R = 378, ROAD_W = ROAD_R - ROAD_L, LANES = 3, LANE_W = ROAD_W / LANES;
+  var CAR_W = 44, CAR_H = 78, PLAYER_Y = H - 128;
+  var ENEMY_COLORS = ["#ec1c7a", "#ffc700", "#b388ff", "#f97316", "#38bdf8", "#f43f5e"];
+
+  var cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  var distEl = document.getElementById("dist"), spdEl = document.getElementById("spd"), bestEl = document.getElementById("best");
+  var overlay = document.getElementById("overlay"), ovTitle = document.getElementById("ovTitle"), ovText = document.getElementById("ovText");
+  var actionBtn = document.getElementById("actionBtn"), pauseBtn = document.getElementById("pauseBtn");
+  var leftBtn = document.getElementById("leftBtn"), rightBtn = document.getElementById("rightBtn");
+
+  var state = "ready"; // ready | running | paused | over
+  var player, enemies, distance, speed, roadScroll, spawnTimer, best = 0, last = 0, shake = 0;
+  var swipeStart = null, pointerStart = null;
+  try { best = parseInt(localStorage.getItem("turbo-lane-best") || "0", 10) || 0; } catch (e) {}
+  bestEl.textContent = best + " m";
+
+  function laneX(lane) { return ROAD_L + LANE_W * (lane + 0.5); }
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+
+  function showOverlay(title, text, button, cls) {
+    ovTitle.textContent = title; ovText.textContent = text; actionBtn.textContent = button; ovTitle.className = cls || "";
+    overlay.classList.remove("hidden");
+  }
+  function hideOverlay() { overlay.classList.add("hidden"); }
+
+  // Kirim skor akhir ke Dangerryous Arcade (tidak berpengaruh saat dibuka mandiri).
+  function reportScore(value) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "dangerryous:score", score: Math.max(0, Math.floor(Number(value) || 0)) }, "*");
+      }
+    } catch (e) {}
+  }
+
+  function startGame() {
+    player = { lane: 1, x: laneX(1), tilt: 0 };
+    enemies = []; distance = 0; speed = 270; roadScroll = 0; spawnTimer = 0.55; shake = 0;
+    distEl.textContent = "0 m"; spdEl.textContent = Math.round(speed * 0.5) + " km/h";
+    state = "running"; hideOverlay(); last = performance.now(); requestAnimationFrame(loop);
+  }
+
+  function pauseGame() {
+    if (state === "running") { state = "paused"; showOverlay("PAUSED", "Traffic is holding its breath.", "Resume", "cyan"); }
+    else if (state === "paused") { state = "running"; hideOverlay(); last = performance.now(); requestAnimationFrame(loop); }
+  }
+
+  function crash() {
+    state = "over"; shake = 14;
+    var m = Math.floor(distance), isBest = m > best;
+    if (isBest) { best = m; bestEl.textContent = best + " m"; try { localStorage.setItem("turbo-lane-best", String(best)); } catch (e) {} }
+    showOverlay(isBest ? "NEW RECORD!" : "CRASHED!", "You drove " + m + " m at " + Math.round(speed * 0.5) + " km/h. Best: " + best + " m.", "Race Again", isBest ? "lime" : "");
+    reportScore(m);
+  }
+
+  function changeLane(dir) {
+    if (state === "ready") { startGame(); return; }
+    if (state !== "running") return;
+    player.lane = Math.max(0, Math.min(LANES - 1, player.lane + dir));
+  }
+
+  function spawnEnemy() {
+    var free = [0, 1, 2].filter(function (l) {
+      for (var i = 0; i < enemies.length; i++) if (enemies[i].lane === l && enemies[i].y < 190) return false;
+      return true;
+    });
+    if (!free.length) return;
+    var lane = free[Math.floor(Math.random() * free.length)];
+    enemies.push({ lane: lane, x: laneX(lane), y: -CAR_H - 10, color: ENEMY_COLORS[Math.floor(Math.random() * ENEMY_COLORS.length)], factor: 0.45 + Math.random() * 0.2, wobble: Math.random() * 6 });
+  }
+
+  function update(dt) {
+    // Kecepatan & jarak.
+    speed = Math.min(620, 270 + distance * 0.105);
+    distance += speed * dt * 0.062;
+    roadScroll = (roadScroll + speed * dt) % 96;
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawnEnemy();
+      spawnTimer = Math.max(0.5, 0.95 - distance * 0.00018) + Math.random() * 0.28;
+    }
+
+    // Posisi pemain (halus antar lane).
+    var tx = laneX(player.lane), dx = tx - player.x;
+    player.x += dx * Math.min(1, dt * 11);
+    player.tilt = Math.max(-0.22, Math.min(0.22, dx * 0.012));
+
+    // Kendaraan lain.
+    for (var i = enemies.length - 1; i >= 0; i--) {
+      var e = enemies[i];
+      e.y += speed * (e.factor + (e.lane === player.lane ? 0 : 0)) * dt;
+      if (e.y > H + CAR_H + 20) { enemies.splice(i, 1); continue; }
+      // Tabrakan (AABB dengan sedikit toleransi).
+      var pad = 7;
+      if (Math.abs(e.x - player.x) < CAR_W - pad * 2 && Math.abs(e.y - PLAYER_Y) < CAR_H - pad * 1.6) {
+        crash(); return;
+      }
+    }
+
+    var m = Math.floor(distance);
+    distEl.textContent = m + " m";
+    spdEl.textContent = Math.round(speed * 0.5) + " km/h";
+  }
+
+  function rr(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  function drawCar(x, y, w, h, color, tilt, isPlayer) {
+    ctx.save();
+    ctx.translate(x, y + h / 2); ctx.rotate(tilt || 0); ctx.translate(-w / 2, -h / 2);
+    // bayangan / glow
+    ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = isPlayer ? 22 : 14;
+    ctx.fillStyle = color; rr(0, 0, w, h, 12); ctx.fill(); ctx.restore();
+    // roda
+    ctx.fillStyle = "#05050d";
+    rr(-4, 12, 7, 20, 3); ctx.fill(); rr(w - 3, 12, 7, 20, 3); ctx.fill();
+    rr(-4, h - 32, 7, 20, 3); ctx.fill(); rr(w - 3, h - 32, 7, 20, 3); ctx.fill();
+    // kaca depan & belakang
+    ctx.fillStyle = "rgba(7,10,28,.82)";
+    rr(w * 0.16, h * 0.14, w * 0.68, h * 0.19, 5); ctx.fill();
+    rr(w * 0.18, h * 0.67, w * 0.64, h * 0.14, 5); ctx.fill();
+    // garis atap
+    ctx.fillStyle = "rgba(255,255,255,.22)"; rr(w * 0.2, h * 0.38, w * 0.6, h * 0.22, 4); ctx.fill();
+    // lampu
+    ctx.fillStyle = isPlayer ? "#fff7c2" : "#ffef9e";
+    rr(w * 0.12, 3, w * 0.2, 6, 3); ctx.fill(); rr(w * 0.68, 3, w * 0.2, 6, 3); ctx.fill();
+    ctx.fillStyle = isPlayer ? "#7cfc00" : "#ff3b5c";
+    rr(w * 0.12, h - 8, w * 0.2, 5, 2.5); ctx.fill(); rr(w * 0.68, h - 8, w * 0.2, 5, 2.5); ctx.fill();
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.save();
+    if (shake > 0) { ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake); shake *= 0.9; if (shake < .5) shake = 0; }
+    // tanah malam
+    var bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0a0c26"); bg.addColorStop(1, "#0e0824");
+    ctx.fillStyle = bg; ctx.fillRect(-20, -20, W + 40, H + 40);
+    // bintang / lampu kota di pinggir
+    for (var i = 0; i < 14; i++) {
+      var sy = ((i * 53 + roadScroll * 0.45) % (H + 40)) - 20;
+      var left = i % 2 === 0;
+      ctx.fillStyle = left ? "rgba(34,211,238,.22)" : "rgba(236,28,122,.22)";
+      ctx.fillRect(left ? 10 + (i * 7) % 22 : W - 26 - (i * 5) % 18, H - sy, 5, 16);
+    }
+    // aspal
+    var road = ctx.createLinearGradient(ROAD_L, 0, ROAD_R, 0); road.addColorStop(0, "#15172e"); road.addColorStop(.5, "#1c1f3d"); road.addColorStop(1, "#15172e");
+    ctx.fillStyle = road; ctx.fillRect(ROAD_L, 0, ROAD_W, H);
+    // pembatas jalan (curb) neon
+    for (var cy = -96 + roadScroll; cy < H + 96; cy += 96) {
+      var idx = Math.round((cy - roadScroll) / 96);
+      ctx.fillStyle = idx % 2 === 0 ? "#ec1c7a" : "#22d3ee";
+      ctx.fillRect(ROAD_L - 7, cy, 7, 96);
+      ctx.fillRect(ROAD_R, cy, 7, 96);
+    }
+    // garis lane putus-putus
+    ctx.fillStyle = "rgba(184,188,224,.45)";
+    for (var l = 1; l < LANES; l++) {
+      var lx = ROAD_L + LANE_W * l - 3;
+      for (var y = -96 + roadScroll; y < H + 96; y += 96) ctx.fillRect(lx, y, 6, 48);
+    }
+    // skid marks halus
+    ctx.fillStyle = "rgba(0,0,0,.18)";
+    for (var s = 0; s < 3; s++) {
+      var sx = ROAD_L + LANE_W * (s + 0.5);
+      ctx.fillRect(sx - 18, 0, 3, H); ctx.fillRect(sx + 15, 0, 3, H);
+    }
+    // musuh
+    for (var e = 0; e < enemies.length; e++) drawCar(enemies[e].x, enemies[e].y, CAR_W, CAR_H, enemies[e].color, 0, false);
+    // pemain
+    if (player) {
+      drawCar(player.x, PLAYER_Y, CAR_W, CAR_H, "#22d3ee", player.tilt, true);
+      // efek kecepatan
+      if (state === "running" && speed > 360) {
+        ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = 2;
+        for (var k = 0; k < 8; k++) {
+          var lx2 = ROAD_L + 10 + ((k * 47 + roadScroll * 2) % (ROAD_W - 20)), ly = (k * 91 + roadScroll * 3) % H;
+          ctx.beginPath(); ctx.moveTo(lx2, ly); ctx.lineTo(lx2, ly + 26); ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function loop(now) {
+    if (state !== "running") { draw(); return; }
+    var dt = Math.min((now - last) / 1000, 0.033); last = now;
+    update(dt); draw();
+    if (state === "running") requestAnimationFrame(loop);
+  }
+
+  actionBtn.addEventListener("click", function () { if (state === "paused") pauseGame(); else startGame(); });
+  pauseBtn.addEventListener("click", pauseGame);
+  leftBtn.addEventListener("click", function () { changeLane(-1); });
+  rightBtn.addEventListener("click", function () { changeLane(1); });
+
+  document.addEventListener("keydown", function (e) {
+    var k = e.key.toLowerCase();
+    if (k === "arrowleft" || k === "a") { e.preventDefault(); changeLane(-1); }
+    else if (k === "arrowright" || k === "d") { e.preventDefault(); changeLane(1); }
+    else if (k === " " || k === "enter") { e.preventDefault(); if (state === "ready" || state === "over") startGame(); else if (state === "paused") pauseGame(); }
+    else if (k === "p" || k === "escape") { e.preventDefault(); pauseGame(); }
+  }, { passive: false });
+
+  cv.addEventListener("touchstart", function (e) { var t = e.changedTouches[0]; swipeStart = { x: t.clientX, y: t.clientY }; }, { passive: true });
+  cv.addEventListener("touchend", function (e) {
+    if (!swipeStart) return;
+    var t = e.changedTouches[0], dx = t.clientX - swipeStart.x, dy = t.clientY - swipeStart.y; swipeStart = null;
+    if (Math.abs(dx) > 22 && Math.abs(dx) > Math.abs(dy) * 0.7) changeLane(dx > 0 ? 1 : -1);
+    else if (state === "ready" || state === "over") startGame(); else if (state === "paused") pauseGame();
+  }, { passive: true });
+  cv.addEventListener("mousedown", function (e) {
+    pointerStart = { x: e.clientX };
+  });
+  cv.addEventListener("mouseup", function (e) {
+    if (!pointerStart) return;
+    var dx = e.clientX - pointerStart.x; pointerStart = null;
+    if (Math.abs(dx) > 24) changeLane(dx > 0 ? 1 : -1);
+  });
+  document.addEventListener("visibilitychange", function () { if (document.hidden && state === "running") pauseGame(); });
+
+  resize();
+  player = { lane: 1, x: laneX(1), tilt: 0 }; enemies = []; distance = 0; speed = 270; roadScroll = 0; spawnTimer = 1;
+  draw();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07142b"/><stop offset="0.5" stop-color="#090a22"/><stop offset="1" stop-color="#1d0a25"/>
+    </linearGradient>
+    <radialGradient id="glowL" cx="0.25" cy="0.38" r="0.55">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity="0.5"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowR" cx="0.76" cy="0.38" r="0.55">
+      <stop offset="0" stop-color="#ec1c7a" stop-opacity="0.5"/><stop offset="1" stop-color="#ec1c7a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cyanP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9af3ff"/><stop offset="1" stop-color="#0ea5c4"/></linearGradient>
+    <linearGradient id="pinkP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8dc2"/><stop offset="1" stop-color="#c2145f"/></linearGradient>
+    <linearGradient id="titleGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9af3ff"/><stop offset="0.5" stop-color="#ffffff"/><stop offset="1" stop-color="#ff8dc2"/></linearGradient>
+    <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M44 0H0V44" fill="none" stroke="#5b6bff" stroke-opacity="0.13" stroke-width="1.5"/>
+    </pattern>
+    <filter id="blur30" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="30"/></filter>
+  </defs>
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <rect width="1280" height="720" fill="url(#grid)"/>
+  <rect width="1280" height="720" fill="url(#glowL)"/>
+  <rect width="1280" height="720" fill="url(#glowR)"/>
+
+  <!-- Split frame -->
+  <g opacity="0.9">
+    <path d="M640 40 L620 420" stroke="#ffffff" stroke-opacity="0.18" stroke-width="3" stroke-dasharray="10 12"/>
+  </g>
+
+  <!-- Left puzzle board -->
+  <g transform="translate(104 146) rotate(-4)">
+    <rect x="-16" y="-16" width="330" height="330" rx="30" fill="#0a1430" stroke="#22d3ee" stroke-width="5" opacity="0.95"/>
+    <g fill="#12234a" stroke="#22d3ee" stroke-opacity="0.4" stroke-width="3">
+      <rect x="8" y="8" width="88" height="88" rx="14"/><rect x="112" y="8" width="88" height="88" rx="14"/><rect x="216" y="8" width="88" height="88" rx="14"/>
+      <rect x="8" y="112" width="88" height="88" rx="14"/><rect x="112" y="112" width="88" height="88" rx="14"/><rect x="216" y="112" width="88" height="88" rx="14"/>
+      <rect x="8" y="216" width="88" height="88" rx="14"/><rect x="112" y="216" width="88" height="88" rx="14"/><rect x="216" y="216" width="88" height="88" rx="14"/>
+    </g>
+    <!-- cyan tetromino pieces -->
+    <g fill="url(#cyanP)">
+      <rect x="8" y="8" width="88" height="88" rx="14"/><rect x="112" y="8" width="88" height="88" rx="14"/><rect x="112" y="112" width="88" height="88" rx="14"/><rect x="112" y="216" width="88" height="88" rx="14"/>
+      <rect x="216" y="216" width="88" height="88" rx="14"/>
+    </g>
+    <g fill="#ffffff" opacity="0.25">
+      <rect x="20" y="20" width="64" height="10" rx="5"/><rect x="124" y="20" width="64" height="10" rx="5"/><rect x="124" y="124" width="64" height="10" rx="5"/><rect x="124" y="228" width="64" height="10" rx="5"/>
+    </g>
+    <!-- empty slots with cross marks -->
+    <g fill="#22d3ee" opacity="0.55" font-family="Arial, sans-serif" font-weight="900" font-size="34" text-anchor="middle">
+      <text x="52" y="168">?</text><text x="260" y="64">?</text><text x="52" y="272">?</text><text x="260" y="168">?</text>
+    </g>
+  </g>
+
+  <!-- Right puzzle board -->
+  <g transform="translate(846 146) rotate(4)">
+    <rect x="-16" y="-16" width="330" height="330" rx="30" fill="#230a24" stroke="#ec1c7a" stroke-width="5" opacity="0.95"/>
+    <g fill="#3a1236" stroke="#ec1c7a" stroke-opacity="0.4" stroke-width="3">
+      <rect x="8" y="8" width="88" height="88" rx="14"/><rect x="112" y="8" width="88" height="88" rx="14"/><rect x="216" y="8" width="88" height="88" rx="14"/>
+      <rect x="8" y="112" width="88" height="88" rx="14"/><rect x="112" y="112" width="88" height="88" rx="14"/><rect x="216" y="112" width="88" height="88" rx="14"/>
+      <rect x="8" y="216" width="88" height="88" rx="14"/><rect x="112" y="216" width="88" height="88" rx="14"/><rect x="216" y="216" width="88" height="88" rx="14"/>
+    </g>
+    <g fill="url(#pinkP)">
+      <rect x="8" y="112" width="88" height="88" rx="14"/><rect x="112" y="112" width="88" height="88" rx="14"/><rect x="216" y="112" width="88" height="88" rx="14"/><rect x="216" y="216" width="88" height="88" rx="14"/>
+      <rect x="8" y="8" width="88" height="88" rx="14"/>
+    </g>
+    <g fill="#ffffff" opacity="0.24">
+      <rect x="20" y="124" width="64" height="10" rx="5"/><rect x="124" y="124" width="64" height="10" rx="5"/><rect x="228" y="124" width="64" height="10" rx="5"/><rect x="228" y="228" width="64" height="10" rx="5"/><rect x="20" y="20" width="64" height="10" rx="5"/>
+    </g>
+    <g fill="#ec1c7a" opacity="0.65" font-family="Arial, sans-serif" font-weight="900" font-size="34" text-anchor="middle">
+      <text x="260" y="64">?</text><text x="52" y="168">?</text><text x="164" y="272">?</text><text x="52" y="272">?</text>
+    </g>
+  </g>
+
+  <!-- Center link: chain + capsules -->
+  <g>
+    <circle cx="640" cy="286" r="92" fill="#22d3ee" opacity="0.28" filter="url(#blur30)"/>
+    <path d="M584 270 C606 232 674 232 696 270 C716 306 690 340 658 326 C636 316 642 288 668 292" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" opacity="0.9"/>
+    <g transform="translate(640 286)">
+      <!-- capsule left -->
+      <g transform="rotate(-32) translate(-62 0)">
+        <rect x="-58" y="-22" width="116" height="44" rx="22" fill="#9af3ff" stroke="#ffffff" stroke-width="4"/>
+        <path d="M-58 -22 H0 V22 H-58 A22 22 0 0 1 -58 -22 Z" fill="#22d3ee"/>
+        <rect x="-40" y="-12" width="30" height="8" rx="4" fill="#ffffff" opacity="0.6"/>
+      </g>
+      <!-- capsule right -->
+      <g transform="rotate(32) translate(62 0)">
+        <rect x="-58" y="-22" width="116" height="44" rx="22" fill="#ff8dc2" stroke="#ffffff" stroke-width="4"/>
+        <path d="M0 -22 H58 A22 22 0 0 1 58 22 H0 Z" fill="#ec1c7a"/>
+        <rect x="10" y="-12" width="30" height="8" rx="4" fill="#ffffff" opacity="0.6"/>
+      </g>
+      <circle r="21" fill="#0b0d26" stroke="#ffffff" stroke-width="4"/>
+      <path d="M-8 0 H8 M0 -8 V8" stroke="#ffc700" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <!-- sparkles -->
+    <g fill="#ffc700">
+      <path d="M566 176 l6 16 16 6 -16 6 -6 16 -6 -16 -16 -6 16 -6z"/>
+      <path d="M716 398 l5 13 13 5 -13 5 -5 13 -5 -13 -13 -5 13 -5z" fill="#22d3ee"/>
+      <circle cx="740" cy="150" r="6" fill="#ec1c7a"/><circle cx="536" cy="416" r="5" fill="#7cfc00"/>
+    </g>
+  </g>
+
+  <!-- Bottom title band -->
+  <rect x="0" y="512" width="1280" height="208" fill="#070817" opacity="0.86"/>
+  <rect x="0" y="512" width="1280" height="4" fill="url(#titleGrad)" opacity="0.7"/>
+  <text x="64" y="566" font-family="Arial, sans-serif" font-weight="700" font-size="22" letter-spacing="7" fill="#7cfc00">PUZZLE · SOLO &amp; MULTIPLAYER ONLINE</text>
+  <text x="60" y="656" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="92" letter-spacing="1" fill="url(#titleGrad)">DR. PUZZLE DUO</text>
+  <g transform="translate(1100 610)">
+    <circle r="58" fill="#ec1c7a" opacity="0.22"/>
+    <circle r="44" fill="none" stroke="#ffc700" stroke-width="5"/>
+    <path d="M0 -24 L7 -7 25 -7 10 4 16 22 0 11 -16 22 -10 4 -25 -7 -7 -7 Z" fill="#ffc700"/>
+  </g>
+  <text x="1100" y="690" font-family="Arial, sans-serif" font-weight="700" font-size="18" letter-spacing="3" fill="#b8bce0" text-anchor="middle">FEATURED</text>
+</svg>

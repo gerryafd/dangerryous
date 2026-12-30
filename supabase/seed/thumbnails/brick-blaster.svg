@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1b45"/><stop offset="0.55" stop-color="#090a22"/><stop offset="1" stop-color="#22091e"/></linearGradient>
+    <radialGradient id="glow" cx="0.32" cy="0.4" r="0.55"><stop offset="0" stop-color="#22d3ee" stop-opacity="0.3"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffc700"/><stop offset="1" stop-color="#ec1c7a"/></linearGradient>
+    <linearGradient id="paddle" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1d63ed"/><stop offset="0.5" stop-color="#22d3ee"/><stop offset="1" stop-color="#7cfc00"/></linearGradient>
+    <filter id="glowF" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <pattern id="grid" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M42 0H0V42" fill="none" stroke="#5b6bff" stroke-opacity="0.12" stroke-width="1.5"/></pattern>
+  </defs>
+  <rect width="1280" height="720" fill="url(#bg)"/>
+  <rect width="1280" height="720" fill="url(#grid)"/>
+  <rect width="1280" height="720" fill="url(#glow)"/>
+
+  <!-- Game window -->
+  <g transform="translate(64 74)">
+    <rect x="-16" y="-16" width="720" height="588" rx="34" fill="#070a1c" stroke="#22d3ee" stroke-opacity="0.35" stroke-width="4"/>
+    <!-- HUD -->
+    <text x="10" y="34" font-family="Arial, sans-serif" font-weight="800" font-size="18" letter-spacing="3" fill="#8b90bd">SCORE</text>
+    <text x="10" y="72" font-family="Arial Black, sans-serif" font-weight="900" font-size="34" fill="#7cfc00">2,480</text>
+    <text x="564" y="34" font-family="Arial, sans-serif" font-weight="800" font-size="18" letter-spacing="3" fill="#8b90bd">LIVES</text>
+    <text x="564" y="72" font-family="Arial, sans-serif" font-weight="900" font-size="32" fill="#ec1c7a">♥ ♥ ♥</text>
+
+    <!-- Bricks: 7 cols x 4 rows, some missing -->
+    <g transform="translate(10 104)">
+      <!-- row 1 pink -->
+      <g fill="#ec1c7a">
+        <rect x="0" y="0" width="86" height="34" rx="8"/><rect x="96" y="0" width="86" height="34" rx="8"/><rect x="192" y="0" width="86" height="34" rx="8"/><rect x="288" y="0" width="86" height="34" rx="8"/><rect x="384" y="0" width="86" height="34" rx="8"/><rect x="480" y="0" width="86" height="34" rx="8"/><rect x="576" y="0" width="86" height="34" rx="8"/>
+      </g>
+      <!-- row 2 yellow, two gaps -->
+      <g fill="#ffc700" transform="translate(0 46)">
+        <rect x="0" y="0" width="86" height="34" rx="8"/><rect x="96" y="0" width="86" height="34" rx="8"/><rect x="288" y="0" width="86" height="34" rx="8"/><rect x="384" y="0" width="86" height="34" rx="8"/><rect x="576" y="0" width="86" height="34" rx="8"/>
+      </g>
+      <!-- row 3 lime, gaps -->
+      <g fill="#7cfc00" transform="translate(0 92)">
+        <rect x="0" y="0" width="86" height="34" rx="8"/><rect x="192" y="0" width="86" height="34" rx="8"/><rect x="288" y="0" width="86" height="34" rx="8"/><rect x="480" y="0" width="86" height="34" rx="8"/><rect x="576" y="0" width="86" height="34" rx="8"/>
+      </g>
+      <!-- row 4 cyan, gaps -->
+      <g fill="#22d3ee" transform="translate(0 138)">
+        <rect x="0" y="0" width="86" height="34" rx="8"/><rect x="96" y="0" width="86" height="34" rx="8"/><rect x="384" y="0" width="86" height="34" rx="8"/><rect x="480" y="0" width="86" height="34" rx="8"/>
+      </g>
+      <!-- row 5 purple, gaps -->
+      <g fill="#b388ff" transform="translate(0 184)">
+        <rect x="96" y="0" width="86" height="34" rx="8"/><rect x="192" y="0" width="86" height="34" rx="8"/><rect x="288" y="0" width="86" height="34" rx="8"/><rect x="576" y="0" width="86" height="34" rx="8"/>
+      </g>
+      <!-- highlights -->
+      <g fill="#ffffff" opacity="0.28" transform="translate(0 7)">
+        <rect x="10" y="0" width="66" height="6" rx="3"/><rect x="202" y="46" width="66" height="6" rx="3"/><rect x="298" y="92" width="66" height="6" rx="3"/><rect x="106" y="138" width="66" height="6" rx="3"/><rect x="490" y="184" width="66" height="6" rx="3"/>
+      </g>
+    </g>
+
+    <!-- Ball trail + ball -->
+    <g filter="url(#glowF)">
+      <circle cx="346" cy="292" r="14" fill="#ffffff"/>
+      <circle cx="346" cy="292" r="19" fill="none" stroke="#22d3ee" stroke-width="4" opacity="0.7"/>
+    </g>
+    <g fill="#ffffff" opacity="0.25">
+      <circle cx="322" cy="318" r="10"/><circle cx="300" cy="342" r="7"/><circle cx="282" cy="362" r="5"/>
+    </g>
+    <!-- Burst particles -->
+    <g fill="#ffc700"><rect x="256" y="212" width="10" height="10" transform="rotate(20 261 217)"/><rect x="430" y="230" width="9" height="9" fill="#ec1c7a"/><rect x="118" y="264" width="8" height="8" fill="#7cfc00"/><rect x="520" y="370" width="12" height="12" fill="#22d3ee"/></g>
+
+    <!-- Paddle -->
+    <g filter="url(#glowF)">
+      <rect x="236" y="494" width="176" height="24" rx="12" fill="url(#paddle)"/>
+      <rect x="256" y="499" width="136" height="6" rx="3" fill="#ffffff" opacity="0.4"/>
+    </g>
+    <text x="324" y="544" font-family="Arial, sans-serif" font-weight="700" font-size="14" letter-spacing="4" fill="#6e74a3" text-anchor="middle">MOVE TO AIM · KEEP IT ALIVE</text>
+  </g>
+
+  <!-- Right copy -->
+  <g transform="translate(832 150)">
+    <rect x="0" y="0" width="290" height="42" rx="21" fill="#ffc700" fill-opacity="0.13" stroke="#ffc700" stroke-opacity="0.55" stroke-width="2"/>
+    <circle cx="28" cy="21" r="7" fill="#ffc700"/>
+    <text x="46" y="28" font-family="Arial, sans-serif" font-weight="800" font-size="18" letter-spacing="2.6" fill="#ffe28a">PLATFORMER · SOLO</text>
+
+    <text x="-4" y="172" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="86" letter-spacing="0" fill="#ffffff">BRICK</text>
+    <text x="-4" y="266" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="86" letter-spacing="0" fill="url(#title)">BLASTER</text>
+
+    <text x="0" y="326" font-family="Arial, sans-serif" font-weight="700" font-size="24" fill="#b8bce0">Smash every brick,</text>
+    <text x="0" y="360" font-family="Arial, sans-serif" font-weight="700" font-size="24" fill="#b8bce0">bounce the ball, chase the combo.</text>
+
+    <g transform="translate(0 410)">
+      <rect x="0" y="0" width="330" height="76" rx="18" fill="#0d102a" stroke="#2d336a" stroke-width="2.5"/>
+      <circle cx="40" cy="38" r="14" fill="#ffffff" filter="url(#glowF)"/>
+      <text x="70" y="34" font-family="Arial, sans-serif" font-weight="700" font-size="13" letter-spacing="2" fill="#8b90bd">POWER-UP</text>
+      <text x="70" y="59" font-family="Arial, sans-serif" font-weight="800" font-size="21" fill="#7cfc00">5 rows of neon bricks</text>
+    </g>
+  </g>
+
+  <g fill="#ffc700" opacity="0.55"><rect x="1220" y="96" width="10" height="10"/><rect x="1250" y="128" width="6" height="6" fill="#22d3ee"/><circle cx="790" cy="654" r="6" fill="#ec1c7a"/></g>
+</svg>
